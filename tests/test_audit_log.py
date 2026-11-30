@@ -139,6 +139,50 @@ class AuditLogTests(unittest.TestCase):
         self.write_log([self.row(text)])
         self.assertEqual(self.audit()["status"], "PASS")
 
+    def test_affirmative_and_ambiguous_negatives_cannot_hide_shipped_claims(self):
+        for text in (
+            "No doubt it shipped.", "No question it shipped.",
+            "No doubt shipped.", "No doubt we shipped.",
+            "It was not only shipped.", "It was not not shipped.",
+            "Nothing shipped without checks.",
+        ):
+            with self.subTest(text=text):
+                self.receipt["facts"]["result"]["text"] = text
+                self.write_receipt()
+                self.write_log([self.row(text)])
+                self.assert_failure()
+
+    def test_complete_direct_negative_lifecycle_sentences_pass(self):
+        for text in (
+            "Not yet shipped.", "Nothing was deployed.",
+            "The candidate was not shipped.", "The fixture is not yet installed.",
+            "Nothing shipped. The candidate failed 2 checks.",
+        ):
+            with self.subTest(text=text):
+                self.receipt["facts"]["result"]["text"] = text
+                self.write_receipt()
+                self.write_log([self.row(text)])
+                self.assertEqual(self.audit()["status"], "PASS")
+
+    def test_duplicate_fact_through_receipt_aliases_fails(self):
+        for path in ("evidence/checks.json", "evidence/copy.json"):
+            with self.subTest(path=path):
+                (self.root / path).write_bytes(self.receipt_path.read_bytes())
+                self.index["sources"]["alias"] = dict(
+                    self.index["sources"]["checks"], path=path)
+                self.write_json(self.index_path, self.index)
+                self.write_log([self.row(), self.row(source="alias", href=f"../{path}#result")])
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("DUPLICATE_CLAIM", [error["code"] for error in result["errors"]])
+
+    def test_distinct_facts_from_same_receipt_pass(self):
+        text = "The next check remains unknown."
+        self.receipt["facts"]["next"] = dict(self.receipt["facts"]["result"], text=text)
+        self.write_receipt()
+        self.write_log([self.row(), self.row(text, href="../evidence/checks.json#next")])
+        self.assertEqual(self.audit()["status"], "PASS")
+
     def test_unsupported_number_fails(self):
         self.write_log([self.row("The candidate failed 3 checks; 0 sends occurred.")])
         self.assert_failure()
@@ -248,6 +292,17 @@ class AuditLogTests(unittest.TestCase):
         self.write_json(self.index_path, self.index)
         self.assert_failure()
 
+    def test_no_work_declaration_with_skeleton_or_empty_draft_fails(self):
+        self.index["meaningful_work"] = False
+        self.write_json(self.index_path, self.index)
+        self.write_log([])
+        for content in (self.log.read_text(encoding="utf-8"), ""):
+            with self.subTest(skeleton=bool(content)):
+                self.log.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("EMPTY_DAY", [error["code"] for error in result["errors"]])
+
     def test_meaningful_day_without_log_fails(self):
         self.log.unlink()
         self.assert_failure()
@@ -271,6 +326,58 @@ class AuditLogTests(unittest.TestCase):
         self.index_path.write_text("{not json}", encoding="utf-8")
         self.assert_failure()
 
+    def test_deep_json_index_and_receipt_produce_failure_json(self):
+        for target in ("index", "receipt"):
+            with self.subTest(target=target):
+                self.write_receipt()
+                path = self.index_path if target == "index" else self.receipt_path
+                value = self.index if target == "index" else self.receipt
+                raw = json.dumps(value)[:-1] + ', "nested": ' + "[" * 1000 + "0" + "]" * 1000 + "}"
+                path.write_text(raw, encoding="utf-8")
+                if target == "receipt":
+                    self.index["sources"]["checks"]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+                    self.write_json(self.index_path, self.index)
+                completed = subprocess.run(
+                    [sys.executable, "-B", str(SCRIPT), "--log", str(self.log),
+                     "--evidence", str(self.index_path), "--root", str(self.root)],
+                    cwd=PROJECT_ROOT, capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(completed.returncode, 1)
+                self.assertEqual(completed.stderr, "")
+                result = json.loads(completed.stdout)
+                self.assert_failure(result)
+                self.assertEqual(result["errors"][0]["code"], "INPUT" if target == "index" else "EVIDENCE")
+
+    def test_json_structure_characters_inside_strings_do_not_count_as_depth(self):
+        text = 'A literal: "' + "[" * 1000 + "\\" + "]" * 1000 + '".'
+        self.receipt["facts"]["result"]["text"] = text
+        self.write_receipt()
+        self.write_log([self.row(text)])
+        self.assertEqual(self.audit()["status"], "PASS")
+
+    def test_json_depth_boundary_is_explicit(self):
+        for depth, status in ((64, "PASS"), (65, "FAIL")):
+            with self.subTest(depth=depth):
+                raw = (json.dumps(self.index)[:-1] + ', "nested": '
+                       + "[" * (depth - 1) + "0" + "]" * (depth - 1) + "}")
+                self.index_path.write_text(raw, encoding="utf-8")
+                self.assertEqual(self.audit()["status"], status)
+
+    def test_decoder_recursion_error_becomes_a_sanitized_failure(self):
+        original_loads = json.loads
+        for target in ("index", "receipt"):
+            with self.subTest(target=target):
+                def decode(content, **kwargs):
+                    if target == "index" or '"kind"' in content:
+                        raise RecursionError("Internal decoder detail must not escape")
+                    return original_loads(content, **kwargs)
+
+                with mock.patch("scripts.audit_log.json.loads", side_effect=decode):
+                    result = self.audit()
+                self.assert_failure(result)
+                self.assertEqual(result["errors"][0]["code"], "INPUT" if target == "index" else "EVIDENCE")
+                self.assertEqual(result["errors"][0]["message"], "JSON nesting exceeds parser limit")
+
     def test_duplicate_json_keys_fail(self):
         for target in ("index", "receipt"):
             with self.subTest(target=target):
@@ -293,6 +400,38 @@ class AuditLogTests(unittest.TestCase):
                 (self.root / "README.md").write_text(f"[{name}]({target})\n", encoding="utf-8")
                 self.assert_failure()
 
+    def test_percent_encoded_surface_paths_are_classified_before_checking(self):
+        target = "%6catest.md"
+        readme = self.root / "README.md"
+        for content in (f"[latest]({target})\n", f"[latest]\n\n[latest]: {target}\n"):
+            with self.subTest(content=content):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertEqual(result["errors"][0]["code"], "BROKEN_SITE_LINK")
+        (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        self.assertEqual(self.audit()["status"], "PASS")
+
+    def test_balanced_and_escaped_surface_destinations_pass_when_present(self):
+        directory = self.root / "latest"
+        directory.mkdir()
+        for target in ("latest/(draft).md", "latest/(draft(v2)).md", "latest/(draft note).md"):
+            (self.root / target).write_text("Synthetic surface.\n", encoding="utf-8")
+        for content in (
+            "[latest](latest/(draft).md)",
+            '[latest](latest/(draft(v2)).md "Read latest")',
+            r"[latest](latest/\(draft\).md)",
+            "[latest](<latest/(draft note).md>)",
+            "[latest]\n\n[latest]: latest/(draft(v2)).md",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertTrue(result["site_surfaces"]["latest"]["links"])
+        (self.root / "README.md").write_text("[latest](latest/(missing).md)", encoding="utf-8")
+        self.assert_failure()
+
     def test_missing_reference_style_surface_targets_fail(self):
         for style, content in (
             ("full", "[Read latest][destination]\n\n[destination]: latest.md\n"),
@@ -308,12 +447,26 @@ class AuditLogTests(unittest.TestCase):
             ("inline", "Example: `[latest](latest.md)`\n"),
             ("fenced", "```markdown\n[latest](latest.md)\n```\n"),
             ("reference", "~~~markdown\n[latest]\n\n[latest]: latest.md\n~~~\n"),
+            ("indented", "    [latest](latest.md)\n"),
+            ("tab_indented", "\t[latest](latest.md)\n"),
+            ("indented_reference", "    [latest]\n\n    [latest]: latest.md\n"),
+            ("after_thematic_break", "---\n    [latest](latest.md)\n"),
+            ("after_spaced_thematic_break", "* * *\n    [latest](latest.md)\n"),
+            ("after_setext_heading", "Example\n===\n    [latest](latest.md)\n"),
+            ("after_setext_subheading", "Example\n---\n    [latest](latest.md)\n"),
         ):
             with self.subTest(style=style):
                 (self.root / "README.md").write_text(content, encoding="utf-8")
                 result = self.audit()
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_indented_paragraph_continuation_is_not_a_code_block(self):
+        for paragraph in ("Read the latest work at", "===", "--"):
+            with self.subTest(paragraph=paragraph):
+                (self.root / "README.md").write_text(
+                    paragraph + "\n    [latest](latest.md)\n", encoding="utf-8")
+                self.assert_failure()
 
     def test_present_declared_local_site_surfaces_pass_and_are_local(self):
         for name, target in (("latest", "latest.md"), ("archive", "archive.md"),

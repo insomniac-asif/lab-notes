@@ -68,7 +68,7 @@ work to publish. Exit codes are 1 for `FAIL`, 0 for `PASS` or `SKIP`. A release
 controller must inspect the status, since `SKIP` does not authorize publication.
 Plans and unknowns alone do not earn a daily entry. A measured failure does.
 For an empty day, set `meaningful_work` to `false` and leave the dated log absent;
-a populated draft for that day fails.
+any existing dated draft for that day fails, including an empty file or skeleton.
 
 Supply an index with one work date and repository-relative receipt paths:
 
@@ -125,10 +125,11 @@ keeps publication pending and names the preparer and review state explicitly:
 Complete the draft with `## What did not ship`, `## Next`, and `## Raw telemetry`.
 Every nonblank prose line must use that claim format, including limitations and
 next steps. Add distinct facts for distinct assertions; each cited fact appears
-once. Each claim must exactly match the cited fact's text, status, and state,
+once, identified by receipt content digest and fact ID regardless of source labels
+or byte-identical receipt copies. Each claim must exactly match the cited fact's text, status, and state,
 including every number. Citation labels select an index source; their links must
 resolve from the log to that same receipt and a real fact ID. Source hashes,
-duplicate JSON keys, missing citations, untyped prose, and source capability
+duplicate JSON keys, nesting beyond 64 containers, missing citations, untyped prose, and source capability
 mismatches fail closed. Receipt inputs must be local JSON files within the root;
 symlinks and source-path traversal are rejected.
 
@@ -147,8 +148,10 @@ symlinks and source-path traversal are rejected.
 A source kind has only its listed capability. Installation, deployment, served
 readback, release, and publication require separate receipts. Positive words
 such as "shipped" require the matching state even when copied into a candidate
-receipt. Direct negatives such as "Nothing shipped." remain valid with measured
-candidate evidence. Ambiguous wording needs explicit rewriting and human review.
+receipt. Only complete negative sentences in narrow forms such as "Nothing
+shipped.", "Not yet shipped.", or "The candidate was not shipped." are exempt
+with measured candidate evidence. Affirmative "No doubt it shipped." and
+ambiguous wording need matching lifecycle evidence or explicit rewriting and human review.
 
 The JSON report retains source-to-draft paths, SHA-256 digests, fact IDs, line
 numbers, and actual/staged/unknown states without copying receipt bodies. This is
@@ -158,8 +161,10 @@ publication. Human evidence and prose review remain necessary; the script checks
 required section headings, not the quality or completeness of their narrative.
 
 The report also checks inline and reference Markdown links in README to local
-latest, archive, feed, and sitemap surfaces, excluding code examples. Missing
-local targets fail. HTML anchors are outside this link check. Root surface files,
+latest, archive, feed, and sitemap surfaces, excluding inline, fenced, and indented
+code examples. Paths are URL-decoded before surface classification; balanced or
+escaped parentheses and angle-delimited destinations are supported. Missing local
+targets fail. HTML anchors are outside this link check. Root surface files,
 when present, are reported by existence only. This source tree has none of those
 surfaces; absent surfaces have unknown ownership, and external links are not
 fetched. Any corresponding public-site gap needs a separate owning-repository

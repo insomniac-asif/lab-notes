@@ -31,12 +31,14 @@ PROVENANCE = re.compile(
 )
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
 RELEASE_WORDS = re.compile(r"\b(installed|deployed|served|shipped|published)\b", re.I)
-# Only direct, explicit negatives are exempt. Ambiguous wording needs rewriting.
+# Exempt only complete, narrowly defined negative sentences, never fragments.
 NEGATED_RELEASE = re.compile(
-    r"\b(?:(?:did|was|were|is|has|have) not|not yet|not|never|nothing|"
-    r"no(?: [a-z]+){0,2}) (?:installed|deployed|served|shipped|published)\b",
+    r"(?:^|(?<=[.!?;])\s+)(?:nothing(?: was)?|not(?: yet)?|never|"
+    r"(?:it|the (?:candidate|fixture)) (?:was|is) not(?: yet)?) "
+    r"(?:installed|deployed|served|shipped|published)(?=\s*(?:[.!?;]|$))",
     re.I,
 )
+MAX_JSON_DEPTH = 64
 
 
 class AuditError(ValueError):
@@ -75,7 +77,29 @@ def object_pairs(pairs):
 
 
 def json_object(raw):
-    value = json.loads(raw.decode("utf-8"), object_pairs_hook=object_pairs)
+    content = raw.decode("utf-8")
+    depth = 0
+    in_string = escaped = False
+    for char in content:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > MAX_JSON_DEPTH:
+                raise AuditError("JSON nesting exceeds 64 containers")
+        elif char in "]}":
+            depth -= 1
+    try:
+        value = json.loads(content, object_pairs_hook=object_pairs)
+    except RecursionError as exc:
+        raise AuditError("JSON nesting exceeds parser limit") from exc
     if not isinstance(value, dict):
         raise AuditError("Expected a JSON object")
     return value
@@ -95,7 +119,7 @@ def failure_message(exc):
 
 
 def surface_name(target):
-    parts = urlsplit(target).path.lower().strip("/").split("/")
+    parts = unquote(urlsplit(target).path).lower().strip("/").split("/")
     for part in parts:
         stem = part.split(".")[0]
         if stem in {"latest", "archive", "archives", "feed", "rss", "atom", "sitemap"}:
@@ -103,25 +127,82 @@ def surface_name(target):
     return None
 
 
+def markdown_destination(content, start):
+    """Read angle-delimited or balanced bare destinations, including escapes."""
+    angled = content[start:start + 1] == "<"
+    position = start + int(angled)
+    depth = 0
+    target = []
+    while position < len(content):
+        char = content[position]
+        if char == "\\" and position + 1 < len(content):
+            following = content[position + 1]
+            if re.fullmatch(r"[!-/:-@\[-`{-~]", following):
+                target.append(following)
+                position += 2
+                continue
+        if angled:
+            if char == ">":
+                return "".join(target), position + 1
+            if char in "<\r\n":
+                return None
+        else:
+            if char.isspace() or (char == ")" and depth == 0):
+                break
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+        target.append(char)
+        position += 1
+    if angled or depth or not target:
+        return None
+    return "".join(target), position
+
+
 def markdown_targets(content):
-    """Read inline and reference links, excluding fenced and inline code."""
+    """Read inline/reference links outside fenced, indented, and inline code."""
     prose = []
     fence = None
+    paragraph = False
     for line in content.splitlines():
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
-        if marker:
-            token = marker[1]
-            if fence is None:
-                fence = token
-            elif token[0] == fence[0] and len(token) >= len(fence):
+        if fence is not None:
+            if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
+                    and not line[marker.end():].strip()):
                 fence = None
+                paragraph = False
             continue
-        if fence is None:
-            prose.append(re.sub(r"(`+).*?\1", "", line))
+        if marker:
+            fence = marker[1]
+            continue
+        if not line.strip():
+            prose.append("")
+            paragraph = False
+            continue
+        if line.expandtabs(4).startswith("    ") and not paragraph:
+            continue
+        prose.append(re.sub(r"(`+).*?\1", "", line))
+        # Indented code cannot interrupt a paragraph. Headings, thematic breaks,
+        # and reference definitions do not start paragraph continuations.
+        paragraph = not (
+            re.match(r"^ {0,3}(?:#{1,6}(?:\s|$)|\[[^\]]+\]:)", line)
+            or re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
+            or (paragraph and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line))
+        )
     prose = "\n".join(prose)
-    targets = set(re.findall(r"\[[^\]]*\]\(<?([^\s)>]+)>?(?:\s+[^)]*)?\)", prose))
-    references = {" ".join(label.lower().split()): target for label, target in
-                  re.findall(r"(?m)^ {0,3}\[([^\]]+)\]:\s*<?([^\s>]+)>?", prose)}
+    targets = set()
+    for match in re.finditer(r"\[[^\]\n]*\]\([ \t]*", prose):
+        destination = markdown_destination(prose, match.end())
+        if destination is not None:
+            target, end = destination
+            if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
+                targets.add(target)
+    references = {}
+    for match in re.finditer(r"(?m)^ {0,3}\[([^\]]+)\]:[ \t]*", prose):
+        destination = markdown_destination(prose, match.end())
+        if destination is not None:
+            references.setdefault(" ".join(match[1].lower().split()), destination[0])
     for label, ref in re.findall(r"\[([^\]]+)\]\[([^\]]*)\]", prose):
         key = " ".join((ref or label).lower().split())
         if key in references:
@@ -203,9 +284,12 @@ def audit_log(log_path, evidence_path, repo_root=None):
         result["evidence_sha256"] = hashlib.sha256(index_bytes).hexdigest()
         if log.stem != expected_date.isoformat() or log.suffix != ".md":
             error("WORK_DATE", "Draft filename must match the evidence work date")
-        if not log.exists() and not index["meaningful_work"]:
-            result["status"] = "FAIL" if result["errors"] else "SKIP"
-            result["reason"] = "No meaningful work; no log should be written"
+        if not index["meaningful_work"]:
+            if log.exists():
+                error("EMPTY_DAY", "A day without meaningful work must not have a draft")
+            else:
+                result["status"] = "FAIL" if result["errors"] else "SKIP"
+                result["reason"] = "No meaningful work; no log should be written"
             return result
 
         log_bytes = log.read_bytes()
@@ -242,9 +326,6 @@ def audit_log(log_path, evidence_path, repo_root=None):
             row = {"line": number, "status": status, "state": state,
                    "citation": source_id + "#" + fact_id}
             result["claims"].append(row)
-            if (source_id, fact_id) in seen:
-                error("DUPLICATE_CLAIM", "Each source fact may appear only once", number)
-            seen.add((source_id, fact_id))
             try:
                 if source_id not in cache:
                     descriptor = sources.get(source_id)
@@ -287,6 +368,11 @@ def audit_log(log_path, evidence_path, repo_root=None):
                 fact = receipt["facts"].get(fact_id)
                 if not isinstance(fact, dict):
                     raise AuditError("Citation fact is missing")
+                # Labels and byte-identical copies cannot create new facts.
+                identity = (digest, fact_id)
+                if identity in seen:
+                    error("DUPLICATE_CLAIM", "Each source fact may appear only once", number)
+                seen.add(identity)
                 capability = CAPABILITIES[receipt["kind"]]
                 if (status, state) != capability or (fact.get("status"), fact.get("state")) != capability:
                     raise AuditError("Claim status/state exceeds the source proof capability")
@@ -301,8 +387,6 @@ def audit_log(log_path, evidence_path, repo_root=None):
                 })
             except (AuditError, OSError, ValueError, TypeError) as exc:
                 error("EVIDENCE", failure_message(exc), number)
-        if not index["meaningful_work"] and result["claims"]:
-            error("EMPTY_DAY", "A day without meaningful work must not have a draft")
         if result["errors"]:
             return result
         if not any(row["status"] == "actual" for row in result["claims"]):
