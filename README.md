@@ -47,6 +47,124 @@ flowchart TD
 
 Logs land in `logs/`, newest first. If `logs/` is missing or sparse, see rule three — the repo went live with its disclosure before its first entry, and it stays empty until a day earns one.
 
+## Auditing a release draft
+
+The optional [offline audit](scripts/audit_log.py) checks a **new, explicitly
+selected draft** against minimized, hashed local receipts. It never rewrites a
+log, fetches a citation, publishes, or treats a passing candidate test as a
+release. Historical entries remain unchanged and are not retroactively certified
+by this tool. Missing original receipts remain unknown; do not manufacture them.
+
+Run from the repository root with Python 3.9 or later, without dependencies:
+
+```sh
+python3 -B scripts/audit_log.py --log logs/2026-11-28.md --evidence evidence/index.json
+python3 -B -m unittest discover -s tests -p test_audit_log.py
+```
+
+The command prints JSON: `PASS` means the supplied assertions correspond;
+`FAIL` means a draft or source check failed; `SKIP` means there is no measured
+work to publish. Exit codes are 1 for `FAIL`, 0 for `PASS` or `SKIP`. A release
+controller must inspect the status, since `SKIP` does not authorize publication.
+Plans and unknowns alone do not earn a daily entry. A measured failure does.
+For an empty day, set `meaningful_work` to `false` and leave the dated log absent;
+a populated draft for that day fails.
+
+Supply an index with one work date and repository-relative receipt paths:
+
+```json
+{
+  "work_date": "2026-11-28",
+  "meaningful_work": true,
+  "sources": {
+    "checks": {
+      "path": "evidence/checks.json",
+      "sha256": "replace with the SHA-256 of the exact receipt bytes"
+    }
+  }
+}
+```
+
+For example, this **synthetic** `evidence/checks.json` preserves a negative result:
+
+```json
+{
+  "work_date": "2026-11-28",
+  "kind": "candidate_test",
+  "facts": {
+    "result": {
+      "status": "actual",
+      "state": "candidate",
+      "text": "The fixture failed 2 checks; 0 sends occurred."
+    }
+  }
+}
+```
+
+Compute the digest after minimizing the receipt; changing its bytes invalidates
+the index. Do not copy private logs or credentials into evidence files.
+
+```sh
+python3 -B -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('evidence/checks.json').read_bytes()).hexdigest())"
+```
+
+The draft filename, title, provenance work date, index date, and each cited
+receipt's work date must agree. Preparation can happen later. This draft format
+keeps publication pending and names the preparer and review state explicitly:
+
+```markdown
+# Lab log — 2026-11-28
+
+> Work date: 2026-11-28; Prepared: 2026-11-29; Published: not published; Preparer: Example author; Review: pending.
+
+## Work
+
+- ACTUAL (candidate): The fixture failed 2 checks; 0 sends occurred. [checks](../evidence/checks.json#result)
+```
+
+Complete the draft with `## What did not ship`, `## Next`, and `## Raw telemetry`.
+Every nonblank prose line must use that claim format, including limitations and
+next steps. Add distinct facts for distinct assertions; each cited fact appears
+once. Each claim must exactly match the cited fact's text, status, and state,
+including every number. Citation labels select an index source; their links must
+resolve from the log to that same receipt and a real fact ID. Source hashes,
+duplicate JSON keys, missing citations, untyped prose, and source capability
+mismatches fail closed. Receipt inputs must be local JSON files within the root;
+symlinks and source-path traversal are rejected.
+
+| Receipt kind | Claim status | Claim state |
+| --- | --- | --- |
+| `observation` | `ACTUAL` | `observed` |
+| `candidate_test` | `ACTUAL` | `candidate` |
+| `installation` | `ACTUAL` | `installed` |
+| `deployment` | `ACTUAL` | `deployed` |
+| `served_readback` | `ACTUAL` | `served` |
+| `release` | `ACTUAL` | `shipped` |
+| `publication` | `ACTUAL` | `published` |
+| `plan` | `STAGED` | `planned` |
+| `unknown_record` | `UNKNOWN` | `unknown` |
+
+A source kind has only its listed capability. Installation, deployment, served
+readback, release, and publication require separate receipts. Positive words
+such as "shipped" require the matching state even when copied into a candidate
+receipt. Direct negatives such as "Nothing shipped." remain valid with measured
+candidate evidence. Ambiguous wording needs explicit rewriting and human review.
+
+The JSON report retains source-to-draft paths, SHA-256 digests, fact IDs, line
+numbers, and actual/staged/unknown states without copying receipt bodies. This is
+a correspondence check against supplied assertions, not authentication of their
+origin, a general natural-language fact checker, or proof of current runtime or
+publication. Human evidence and prose review remain necessary; the script checks
+required section headings, not the quality or completeness of their narrative.
+
+The report also checks inline and reference Markdown links in README to local
+latest, archive, feed, and sitemap surfaces, excluding code examples. Missing
+local targets fail. HTML anchors are outside this link check. Root surface files,
+when present, are reported by existence only. This source tree has none of those
+surfaces; absent surfaces have unknown ownership, and external links are not
+fetched. Any corresponding public-site gap needs a separate owning-repository
+review.
+
 ## Limitations
 
 - **The pipeline code isn't here.** It runs privately on the lab machine. What this repo gives you is the stated process plus the published output — you're trusting the disclosure and my review, not auditable automation.
