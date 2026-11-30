@@ -378,8 +378,11 @@ def audit_log(log_path, evidence_path, repo_root=None):
                     raise AuditError("Claim status/state exceeds the source proof capability")
                 if not isinstance(fact.get("text"), str) or text != fact["text"]:
                     raise AuditError("Claim text, including every number, must match the cited fact exactly")
-                positive_text = NEGATED_RELEASE.sub("", text)
-                if any(word.lower() != state for word in RELEASE_WORDS.findall(positive_text)):
+                # Constrain claim prose instead of approximating a presentation renderer.
+                if any(not (" " <= char <= "~") or char in "\\`*_~$[]<>&" for char in text + source_id):
+                    raise AuditError("Claim text and citation labels must be printable ASCII without markup delimiters")
+                positive_text = NEGATED_RELEASE.sub("", text) if receipt["kind"] == "candidate_test" else text
+                if any(word.lower() != state for word in RELEASE_WORDS.findall(positive_text + " " + source_id)):
                     raise AuditError("Release wording requires its own matching lifecycle receipt")
                 result["source_map"].append({
                     "source": source_path.relative_to(root).as_posix(), "sha256": digest,

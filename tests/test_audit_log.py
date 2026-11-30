@@ -16,6 +16,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = PROJECT_ROOT / "scripts" / "audit_log.py"
 WORK_DATE = "2026-08-28"
 RESULT_TEXT = "The candidate failed 2 checks; 0 sends occurred."
+LIFECYCLE_KINDS = (
+    ("installation", "installed"),
+    ("deployment", "deployed"),
+    ("served_readback", "served"),
+    ("release", "shipped"),
+    ("publication", "published"),
+)
 
 
 class AuditLogTests(unittest.TestCase):
@@ -80,6 +87,28 @@ class AuditLogTests(unittest.TestCase):
     def audit(self):
         return audit_log(self.log, self.index_path, self.root)
 
+    def assert_cli_status(self, status):
+        completed = subprocess.run(
+            [sys.executable, "-B", str(SCRIPT), "--log", str(self.log),
+             "--evidence", str(self.index_path), "--root", str(self.root)],
+            cwd=PROJECT_ROOT, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(completed.stderr, "")
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["status"], status, result)
+        self.assertEqual(completed.returncode, 1 if status == "FAIL" else 0, result)
+        if status == "FAIL":
+            self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]], result)
+        else:
+            self.assertEqual(result["errors"], [], result)
+        return result
+
+    def write_claim(self, text, kind="candidate_test", status="actual", state="candidate"):
+        self.receipt["kind"] = kind
+        self.receipt["facts"]["result"].update(status=status, state=state, text=text)
+        self.write_receipt()
+        self.write_log([self.row(text, status.upper(), state)])
+
     def assert_failure(self, result=None):
         result = self.audit() if result is None else result
         self.assertEqual(result["status"], "FAIL", result)
@@ -131,6 +160,108 @@ class AuditLogTests(unittest.TestCase):
                 self.write_receipt()
                 self.write_log([self.row(text)])
                 self.assert_failure()
+
+    def test_cli_candidate_rejects_obscured_lifecycle_words(self):
+        forms = {
+            "strong": lambda word: word[:3] + "**" + word[3:] + "**",
+            "emphasis": lambda word: word[:3] + "*" + word[3:] + "*",
+            "html_tag": lambda word: word[:3] + "<em>" + word[3:] + "</em>",
+            "html_comment": lambda word: word[:3] + "<!-- split -->" + word[3:],
+            "decimal_entity": lambda word: word[:3] + f"&#{ord(word[3])};" + word[4:],
+            "hex_entity": lambda word: word[:3] + f"&#x{ord(word[3]):x};" + word[4:],
+            "named_entity": lambda word: word[:3] + "&shy;" + word[3:],
+            "zero_width_space": lambda word: word[:3] + "\u200b" + word[3:],
+            "word_joiner": lambda word: word[:3] + "\u2060" + word[3:],
+        }
+        for _, state in LIFECYCLE_KINDS:
+            for form, obscure in forms.items():
+                with self.subTest(state=state, form=form):
+                    self.write_claim(f"The candidate was {obscure(state)}.")
+                    self.assert_cli_status("FAIL")
+
+    def test_cli_matching_lifecycle_receipts_pass(self):
+        for kind, state in LIFECYCLE_KINDS:
+            with self.subTest(state=state):
+                self.write_claim(f"The fixture was {state}.", kind=kind, state=state)
+                self.assert_cli_status("PASS")
+
+    def test_cli_candidate_rejects_lifecycle_words_in_citation_labels(self):
+        for label in [state for _, state in LIFECYCLE_KINDS] + ["_shipped_"]:
+            with self.subTest(label=label):
+                text = "The candidate"
+                self.write_claim(text)
+                self.index["sources"][label] = dict(self.index["sources"]["checks"])
+                self.write_json(self.index_path, self.index)
+                self.write_log([self.row(text, source=label, href="../evidence/checks.json#result")])
+                self.assert_cli_status("FAIL")
+
+    def test_cli_matching_lifecycle_citation_labels_pass(self):
+        for kind, state in LIFECYCLE_KINDS:
+            with self.subTest(state=state):
+                text = "The fixture was"
+                self.write_claim(text, kind=kind, state=state)
+                self.index["sources"][state] = dict(self.index["sources"]["checks"])
+                self.write_json(self.index_path, self.index)
+                self.write_log([self.row(text, state=state, source=state,
+                                         href="../evidence/checks.json#result")])
+                self.assert_cli_status("PASS")
+
+    def test_cli_candidate_rejects_math_obscured_lifecycle_words(self):
+        for _, state in LIFECYCLE_KINDS:
+            with self.subTest(state=state):
+                word = state[:3] + "$" + state[3:] + "$"
+                self.write_claim(f"The candidate was {word}.")
+                self.assert_cli_status("FAIL")
+
+    def test_cli_fact_matching_does_not_normalize_different_claim_text(self):
+        self.write_claim("The fixture was shipped.", kind="release", state="shipped")
+        self.write_log([self.row("The fixture was ship**ped**.", state="shipped")])
+        result = self.assert_cli_status("FAIL")
+        self.assertTrue(any("match the cited fact exactly" in error["message"]
+                            for error in result["errors"]), result)
+
+    def test_cli_unmeasured_sources_reject_definitive_lifecycle_negatives(self):
+        for kind, status, source_state in (
+            ("plan", "staged", "planned"),
+            ("unknown_record", "unknown", "unknown"),
+        ):
+            for _, state in LIFECYCLE_KINDS:
+                for text in (
+                    f"Nothing {state}.",
+                    f"Not yet {state}.",
+                    f"The candidate was not {state}.",
+                ):
+                    with self.subTest(kind=kind, state=state, text=text):
+                        self.write_claim(text, kind=kind, status=status, state=source_state)
+                        self.assert_cli_status("FAIL")
+
+    def test_cli_measured_candidate_negative_lifecycle_controls_pass(self):
+        for _, state in LIFECYCLE_KINDS:
+            with self.subTest(state=state):
+                self.write_claim(f"Nothing {state}.")
+                self.assert_cli_status("PASS")
+
+    def test_cli_neutral_staged_and_unknown_controls_skip(self):
+        for kind, status, state, text in (
+            ("plan", "staged", "planned", "Repeat the candidate checks."),
+            ("unknown_record", "unknown", "unknown", "The remote state remains unknown."),
+        ):
+            with self.subTest(kind=kind):
+                self.write_claim(text, kind=kind, status=status, state=state)
+                self.assert_cli_status("SKIP")
+
+    def test_cli_nonplain_unicode_claims_fail(self):
+        for text in (
+            "The candidate was ins\u115ftalled.",
+            "The candidate was ser\u1160ved.",
+            "The candidate was ship\u200dped.",
+            "The candidate was ship\ufeffped.",
+            "The candidate was \uff53\uff48\uff49\uff50\uff50\uff45\uff44.",
+            "The café fixture failed its checks.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
 
     def test_direct_negative_shipment_statement_passes(self):
         text = "Nothing shipped."
@@ -350,9 +481,8 @@ class AuditLogTests(unittest.TestCase):
 
     def test_json_structure_characters_inside_strings_do_not_count_as_depth(self):
         text = 'A literal: "' + "[" * 1000 + "\\" + "]" * 1000 + '".'
-        self.receipt["facts"]["result"]["text"] = text
+        self.receipt["literal"] = text
         self.write_receipt()
-        self.write_log([self.row(text)])
         self.assertEqual(self.audit()["status"], "PASS")
 
     def test_json_depth_boundary_is_explicit(self):

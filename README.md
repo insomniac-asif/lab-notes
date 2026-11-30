@@ -147,11 +147,20 @@ symlinks and source-path traversal are rejected.
 
 A source kind has only its listed capability. Installation, deployment, served
 readback, release, and publication require separate receipts. Positive words
-such as "shipped" require the matching state even when copied into a candidate
-receipt. Only complete negative sentences in narrow forms such as "Nothing
-shipped.", "Not yet shipped.", or "The candidate was not shipped." are exempt
-with measured candidate evidence. Affirmative "No doubt it shipped." and
+such as "shipped", including words in visible citation labels, require the
+matching state even when copied into a candidate receipt. Only complete negative
+sentences in narrow forms such as "Nothing shipped.", "Not yet shipped.", or
+"The candidate was not shipped." are exempt with `candidate_test` evidence.
+Plans and unknown records cannot establish
+definitive negative lifecycle facts. Affirmative "No doubt it shipped." and
 ambiguous wording need matching lifecycle evidence or explicit rewriting and human review.
+
+Claim bodies and citation labels use printable ASCII plain text (U+0020 through
+U+007E), excluding backslashes, backticks, asterisks, underscores, tildes, dollar
+signs, square/angle brackets, and ampersands. Markdown, HTML, entities, Unicode, and control
+characters are refused before checking lifecycle wording, so presentation cannot
+conceal a release claim. This deliberately narrow draft format preserves exact
+raw fact matching and receipt hashes; it does not normalize or render claim text.
 
 The JSON report retains source-to-draft paths, SHA-256 digests, fact IDs, line
 numbers, and actual/staged/unknown states without copying receipt bodies. This is
