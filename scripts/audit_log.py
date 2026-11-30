@@ -27,7 +27,8 @@ CLAIM = re.compile(
 )
 PROVENANCE = re.compile(
     r"^> Work date: (\d{4}-\d{2}-\d{2}); Prepared: (\d{4}-\d{2}-\d{2}); "
-    r"Published: not published; Preparer: ([^;]+); Review: ([^;]+)\.$"
+    r"Published: not published; Preparer: ([A-Za-z]+(?:[ '-][A-Za-z]+)*); "
+    r"Review: (pending|accepted|changes requested|rejected)\.$"
 )
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
 RELEASE_WORDS = re.compile(r"\b(installed|deployed|served|shipped|published)\b", re.I)
@@ -299,13 +300,14 @@ def audit_log(log_path, evidence_path, repo_root=None):
             error("WORK_DATE", "Draft title must match the evidence work date")
         provenance = [PROVENANCE.fullmatch(line) for line in lines if line.startswith(">")]
         if len(provenance) != 1 or provenance[0] is None:
-            error("PROVENANCE", "Require one dated preparation and pending-publication provenance line")
+            error("PROVENANCE", "Require one dated pending-publication line with a plain preparer name and recognized review state")
         else:
             match = provenance[0]
-            if work_date(match[1]) != expected_date or work_date(match[2]) < expected_date:
-                error("WORK_DATE", "Provenance work date or preparation date is inconsistent")
-            if not match[3].strip() or not match[4].strip():
-                error("PROVENANCE", "Preparer and review state must be explicit")
+            prepared = work_date(match[2])
+            if work_date(match[1]) != expected_date or not expected_date <= prepared <= date.today():
+                error("WORK_DATE", "Provenance work date must match; preparation must fall between work date and audit date")
+            if RELEASE_WORDS.search(match[3]):
+                error("PROVENANCE", "Preparer must be a plain name without lifecycle claims")
 
         sections = {line[3:] for line in lines if line.startswith("## ")}
         for section in sorted(REQUIRED_SECTIONS - sections):

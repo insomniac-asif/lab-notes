@@ -109,8 +109,16 @@ python3 -B -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('eviden
 ```
 
 The draft filename, title, provenance work date, index date, and each cited
-receipt's work date must agree. Preparation can happen later. This draft format
-keeps publication pending and names the preparer and review state explicitly:
+receipt's work date must agree. Preparation must be on or after the work date
+and no later than the audit machine's current local date. This draft format
+keeps publication pending and names the preparer and review state explicitly.
+`Review` must be exactly `pending`, `accepted`, `changes requested`, or `rejected`;
+these labels record the supplied state and do not authenticate a review.
+`Preparer` is a name made of ASCII letter groups separated by single spaces,
+apostrophes, or hyphens, such as `Example author` or `Anne-Marie O'Neil`.
+Numbers, markup, other punctuation, Unicode, control characters, and the lifecycle
+words `installed`, `deployed`, `served`, `shipped`, and `published` are refused in
+preparer names. Put assertions in cited claims rather than provenance metadata:
 
 ```markdown
 # Lab log — 2026-11-28

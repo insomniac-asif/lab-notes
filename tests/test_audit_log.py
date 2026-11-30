@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 import subprocess
 import sys
@@ -71,13 +72,14 @@ class AuditLogTests(unittest.TestCase):
         href = href or f"../evidence/{source}.json#result"
         return f"- {status} ({state}): {text} [{source}]({href})"
 
-    def write_log(self, rows=None, title_date=WORK_DATE, prepared="2026-08-29"):
+    def write_log(self, rows=None, title_date=WORK_DATE, prepared="2026-08-29",
+                  preparer="Fixture author", review="pending"):
         if rows is None:
             rows = [self.row()]
         self.log.write_text(
             f"# Lab log — {title_date}\n\n"
             f"> Work date: {WORK_DATE}; Prepared: {prepared}; "
-            "Published: not published; Preparer: Fixture author; Review: pending.\n\n"
+            f"Published: not published; Preparer: {preparer}; Review: {review}.\n\n"
             "## Work\n\n"
             + "\n".join(rows)
             + "\n\n## What did not ship\n\n## Next\n\n## Raw telemetry\n",
@@ -127,6 +129,70 @@ class AuditLogTests(unittest.TestCase):
     def test_later_preparation_is_not_a_work_date_mismatch(self):
         self.write_log(prepared="2026-09-01")
         self.assertEqual(self.audit()["status"], "PASS")
+
+    def test_explicit_review_states_and_plain_preparer_names_pass(self):
+        for preparer in ("Fixture author", "ABL", "Anne-Marie O'Neil"):
+            for review in ("pending", "accepted", "changes requested", "rejected"):
+                with self.subTest(preparer=preparer, review=review):
+                    self.write_log(preparer=preparer, review=review)
+                    self.assertEqual(self.audit()["status"], "PASS")
+
+    def test_review_cannot_carry_claims_numbers_or_markup(self):
+        for review in (
+            "shipped 999 releases", "999 checks passed", "Everything works now",
+            "pending. shipped 999 releases", "accepted by Fixture author",
+            "<em>pending</em>", "**pending**", "[pending](https://example.invalid)",
+            "`pending`", "pending\t", "pend\u200bing", "Pending", "",
+        ):
+            with self.subTest(review=review):
+                self.write_log(review=review)
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("PROVENANCE", [error["code"] for error in result["errors"]])
+
+    def test_preparer_cannot_carry_numbers_or_markup(self):
+        for preparer in (
+            "shipped 999 releases", "Fixture author 999", "<em>Fixture author</em>",
+            "**Fixture author**", "[Fixture author](https://example.invalid)",
+            "`Fixture author`", "Fixture_author", "Fixture & author",
+            "Fixture.author", "Fixture\tauthor", "Fixture\x00author",
+            "Fixture\u200bauthor", "Caf\u00e9 author", " Fixture author", "",
+        ):
+            with self.subTest(preparer=preparer):
+                self.write_log(preparer=preparer)
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("PROVENANCE", [error["code"] for error in result["errors"]])
+
+    def test_preparer_cannot_carry_plain_lifecycle_claims(self):
+        for _, state in LIFECYCLE_KINDS:
+            with self.subTest(state=state):
+                self.write_log(preparer=f"Fixture author {state}")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("PROVENANCE", [error["code"] for error in result["errors"]])
+
+    def test_preparation_after_audit_date_fails(self):
+        with mock.patch("scripts.audit_log.date", wraps=date) as clock:
+            clock.today.return_value = date(2026, 8, 30)
+            for prepared in ("2026-08-31", "9999-12-31"):
+                with self.subTest(prepared=prepared):
+                    self.write_log(prepared=prepared)
+                    result = self.audit()
+                    self.assert_failure(result)
+                    self.assertIn("WORK_DATE", [error["code"] for error in result["errors"]])
+
+    def test_preparation_date_bounds_pass(self):
+        with mock.patch("scripts.audit_log.date", wraps=date) as clock:
+            clock.today.return_value = date(2026, 8, 30)
+            for prepared in (WORK_DATE, "2026-08-29", "2026-08-30"):
+                with self.subTest(prepared=prepared):
+                    self.write_log(prepared=prepared)
+                    self.assertEqual(self.audit()["status"], "PASS")
+            self.write_log(prepared="2026-08-27")
+            result = self.audit()
+            self.assert_failure(result)
+            self.assertIn("WORK_DATE", [error["code"] for error in result["errors"]])
 
     def test_supported_lifecycle_states_pass(self):
         for kind, state in [
