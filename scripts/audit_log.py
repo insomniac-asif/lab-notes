@@ -32,11 +32,11 @@ PROVENANCE = re.compile(
 )
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
 RELEASE_WORDS = re.compile(r"\b(installed|deployed|served|shipped|published)\b", re.I)
-# Exempt only complete, narrowly defined negative sentences, never fragments.
+# Exempt only a whole, narrowly defined negative assertion, never a clause.
 NEGATED_RELEASE = re.compile(
-    r"(?:^|(?<=[.!?;])\s+)(?:nothing(?: was)?|not(?: yet)?|never|"
+    r"(?:nothing(?: was)?|not(?: yet)?|never|"
     r"(?:it|the (?:candidate|fixture)) (?:was|is) not(?: yet)?) "
-    r"(?:installed|deployed|served|shipped|published)(?=\s*(?:[.!?;]|$))",
+    r"(?:installed|deployed|served|shipped|published)[.!]",
     re.I,
 )
 MAX_JSON_DEPTH = 64
@@ -161,6 +161,43 @@ def markdown_destination(content, start):
     return "".join(target), position
 
 
+def markdown_label(content, start):
+    """Read a bracketed label without treating escaped brackets as delimiters."""
+    if content[start:start + 1] != "[":
+        return None
+    position = start + 1
+    depth = 1
+    while position < len(content):
+        char = content[position]
+        if char == "\\" and position + 1 < len(content):
+            position += 2
+            continue
+        if char == "[":
+            depth += 1
+        elif char == "]":
+            depth -= 1
+            if depth == 0:
+                return content[start + 1:position], position + 1
+        elif char in "\r\n":
+            return None
+        position += 1
+    return None
+
+
+def markdown_labels(content):
+    position = 0
+    while position < len(content):
+        if content[position] == "\\":
+            position += 2
+            continue
+        label = markdown_label(content, position)
+        if label is not None:
+            yield position, label[0], label[1]
+            position = label[1]
+        else:
+            position += 1
+
+
 def markdown_targets(content):
     """Read inline/reference links outside fenced, indented, and inline code."""
     prose = []
@@ -186,29 +223,45 @@ def markdown_targets(content):
         prose.append(re.sub(r"(`+).*?\1", "", line))
         # Indented code cannot interrupt a paragraph. Headings, thematic breaks,
         # and reference definitions do not start paragraph continuations.
+        definition = re.match(r"^ {0,3}(?=\[)", line)
+        label = markdown_label(line, definition.end()) if definition else None
         paragraph = not (
-            re.match(r"^ {0,3}(?:#{1,6}(?:\s|$)|\[[^\]]+\]:)", line)
+            re.match(r"^ {0,3}#{1,6}(?:\s|$)", line)
+            or (label is not None and line[label[1]:].startswith(":"))
             or re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
             or (paragraph and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line))
         )
     prose = "\n".join(prose)
     targets = set()
-    for match in re.finditer(r"\[[^\]\n]*\]\([ \t]*", prose):
-        destination = markdown_destination(prose, match.end())
-        if destination is not None:
-            target, end = destination
-            if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
-                targets.add(target)
     references = {}
-    for match in re.finditer(r"(?m)^ {0,3}\[([^\]]+)\]:[ \t]*", prose):
-        destination = markdown_destination(prose, match.end())
-        if destination is not None:
-            references.setdefault(" ".join(match[1].lower().split()), destination[0])
-    for label, ref in re.findall(r"\[([^\]]+)\]\[([^\]]*)\]", prose):
-        key = " ".join((ref or label).lower().split())
-        if key in references:
-            targets.add(references[key])
-    for label in re.findall(r"\[([^\]]+)\](?![\[:(])", prose):
+    labels = list(markdown_labels(prose))
+    for start, label, end in labels:
+        if (prose[end:end + 1] == ":"
+                and re.fullmatch(r" {0,3}", prose[prose.rfind("\n", 0, start) + 1:start])):
+            start = end + 1
+            while prose[start:start + 1] in (" ", "\t"):
+                start += 1
+            destination = markdown_destination(prose, start)
+            if destination is not None:
+                references.setdefault(" ".join(label.lower().split()), destination[0])
+    for _, label, end in labels:
+        if prose[end:end + 1] == "(":
+            start = end + 1
+            while prose[start:start + 1] in (" ", "\t"):
+                start += 1
+            destination = markdown_destination(prose, start)
+            if destination is not None:
+                target, end = destination
+                if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
+                    targets.add(target)
+            continue
+        if prose[end:end + 1] == "[":
+            reference = markdown_label(prose, end)
+            if reference is None:
+                continue
+            label = reference[0] or label
+        elif prose[end:end + 1] == ":":
+            continue
         key = " ".join(label.lower().split())
         if key in references:
             targets.add(references[key])
@@ -383,8 +436,11 @@ def audit_log(log_path, evidence_path, repo_root=None):
                 # Constrain claim prose instead of approximating a presentation renderer.
                 if any(not (" " <= char <= "~") or char in "\\`*_~$[]<>&" for char in text + source_id):
                     raise AuditError("Claim text and citation labels must be printable ASCII without markup delimiters")
-                positive_text = NEGATED_RELEASE.sub("", text) if receipt["kind"] == "candidate_test" else text
-                if any(word.lower() != state for word in RELEASE_WORDS.findall(positive_text + " " + source_id)):
+                negative_assertion = (receipt["kind"] == "candidate_test"
+                                      and NEGATED_RELEASE.fullmatch(text) is not None)
+                if (any(word.lower() != state for word in RELEASE_WORDS.findall(source_id))
+                        or (not negative_assertion
+                            and any(word.lower() != state for word in RELEASE_WORDS.findall(text)))):
                     raise AuditError("Release wording requires its own matching lifecycle receipt")
                 result["source_map"].append({
                     "source": source_path.relative_to(root).as_posix(), "sha256": digest,

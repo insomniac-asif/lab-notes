@@ -353,13 +353,32 @@ class AuditLogTests(unittest.TestCase):
         for text in (
             "Not yet shipped.", "Nothing was deployed.",
             "The candidate was not shipped.", "The fixture is not yet installed.",
-            "Nothing shipped. The candidate failed 2 checks.",
+            "Nothing shipped!", "Never served.", "It was not yet published.",
         ):
             with self.subTest(text=text):
                 self.receipt["facts"]["result"]["text"] = text
                 self.write_receipt()
                 self.write_log([self.row(text)])
                 self.assertEqual(self.audit()["status"], "PASS")
+
+    def test_candidate_negative_lifecycle_questions_clauses_and_reversals_fail(self):
+        for _, state in LIFECYCLE_KINDS:
+            for text in (
+                f"Nothing {state}?",
+                f"Not yet {state}? Yes, it was.",
+                f"The candidate was not {state}? It certainly was!",
+                f"Nothing {state}; actually it did.",
+                f"Not {state}; quite the opposite.",
+                f"The checks failed; nothing {state}.",
+                f"Nothing {state}. Actually it did.",
+                f"Not {state}! Quite the opposite.",
+                f"Nothing {state}. The candidate failed 2 checks.",
+            ):
+                with self.subTest(state=state, text=text):
+                    self.write_claim(text)
+                    result = self.audit()
+                    self.assert_failure(result)
+                    self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]])
 
     def test_duplicate_fact_through_receipt_aliases_fails(self):
         for path in ("evidence/checks.json", "evidence/copy.json"):
@@ -637,6 +656,38 @@ class AuditLogTests(unittest.TestCase):
             with self.subTest(style=style):
                 (self.root / "README.md").write_text(content, encoding="utf-8")
                 self.assert_failure()
+
+    def test_missing_surface_targets_with_nested_or_escaped_labels_fail(self):
+        for content in (
+            "[Read [latest] now](latest.md)",
+            r"[Read latest\] now](latest.md)",
+            r"[Read [latest\]] now](latest.md)",
+            "[Read [latest] now][destination]\n\n[destination]: latest.md",
+            r"[Read latest\] now][destination]" + "\n\n[destination]: latest.md",
+            r"[latest\]][destination\]]" + "\n\n" + r"[destination\]]: latest.md",
+            r"[latest\]][]" + "\n\n" + r"[latest\]]: latest.md",
+            r"[latest\]]" + "\n\n" + r"[latest\]]: latest.md",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_nested_and_escaped_surface_labels_pass_when_target_exists(self):
+        (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        for content in (
+            "[Read [latest] now](latest.md)",
+            r"[Read latest\] now](latest.md)",
+            "[Read [latest] now][destination]\n\n[destination]: latest.md",
+            r"[latest\]][]" + "\n\n" + r"[latest\]]: latest.md",
+            r"[latest\]]" + "\n\n" + r"[latest\]]: latest.md",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["latest"].get("links"), ["latest.md"])
 
     def test_code_only_surface_link_examples_are_ignored(self):
         for style, content in (

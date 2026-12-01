@@ -157,8 +157,12 @@ A source kind has only its listed capability. Installation, deployment, served
 readback, release, and publication require separate receipts. Positive words
 such as "shipped", including words in visible citation labels, require the
 matching state even when copied into a candidate receipt. Only complete negative
-sentences in narrow forms such as "Nothing shipped.", "Not yet shipped.", or
+assertions in narrow forms such as "Nothing shipped.", "Not yet shipped.", or
 "The candidate was not shipped." are exempt with `candidate_test` evidence.
+The entire claim must match one such assertion ending in a period or exclamation
+mark. Questions, semicolon clauses, and additional sentences are refused; put
+separate measured results in separately cited claims. Lifecycle words stay in
+the original text during validation, and citation labels never receive this exemption.
 Plans and unknown records cannot establish
 definitive negative lifecycle facts. Affirmative "No doubt it shipped." and
 ambiguous wording need matching lifecycle evidence or explicit rewriting and human review.
@@ -180,7 +184,8 @@ required section headings, not the quality or completeness of their narrative.
 The report also checks inline and reference Markdown links in README to local
 latest, archive, feed, and sitemap surfaces, excluding inline, fenced, and indented
 code examples. Paths are URL-decoded before surface classification; balanced or
-escaped parentheses and angle-delimited destinations are supported. Missing local
+escaped parentheses and angle-delimited destinations are supported. Link labels
+support balanced nested brackets and escaped closing brackets. Missing local
 targets fail. HTML anchors are outside this link check. Root surface files,
 when present, are reported by existence only. This source tree has none of those
 surfaces; absent surfaces have unknown ownership, and external links are not
