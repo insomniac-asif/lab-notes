@@ -196,7 +196,11 @@ def markdown_label(content, start):
             if depth == 0:
                 return content[start + 1:position], position + 1
         elif char in "\r\n":
-            return None
+            following = position + 1
+            if char == "\r" and content[following:following + 1] == "\n":
+                following += 1
+            if re.match(r"[ \t]*(?:\r?\n|$)", content[following:]):
+                return None
         position += 1
     return None
 
@@ -210,9 +214,91 @@ def markdown_labels(content):
         label = markdown_label(content, position)
         if label is not None:
             yield position, label[0], label[1]
-            position = label[1]
+            position += 1
         else:
             position += 1
+
+
+def markdown_without_code_spans(content):
+    """Mask CommonMark backtick spans while retaining line structure."""
+    masked = list(content)
+    position = 0
+    while position < len(content):
+        if content[position] == "\\" and position + 1 < len(content):
+            if re.fullmatch(r"[!-/:-@\[-`{-~]", content[position + 1]):
+                position += 2
+                continue
+        if content[position] != "`":
+            position += 1
+            continue
+        opener = position
+        while position < len(content) and content[position] == "`":
+            position += 1
+        width = position - opener
+        candidate = position
+        closer = None
+        while candidate < len(content):
+            if content[candidate] == "\n" and re.match(r"\n[ \t]*\n", content[candidate:]):
+                break
+            if content[candidate] != "`":
+                candidate += 1
+                continue
+            end = candidate
+            while end < len(content) and content[end] == "`":
+                end += 1
+            if end - candidate == width:
+                closer = end
+                break
+            candidate = end
+        if closer is None:
+            continue
+        for index in range(opener, closer):
+            if masked[index] not in "\r\n":
+                masked[index] = " "
+        position = closer
+    return "".join(masked)
+
+
+def markdown_link_space(content, start):
+    """Skip spaces and at most one line ending around a link destination."""
+    position = start
+    while content[position:position + 1] in (" ", "\t"):
+        position += 1
+    if content[position:position + 2] == "\r\n":
+        position += 2
+    elif content[position:position + 1] in ("\r", "\n"):
+        position += 1
+    while content[position:position + 1] in (" ", "\t"):
+        position += 1
+    return position
+
+
+def markdown_reference_destination(content, start):
+    """Read a definition destination only when its line has a valid remainder."""
+    destination = markdown_destination(content, start)
+    if destination is None:
+        return None
+    target, end = destination
+    line_end = content.find("\n", end)
+    if line_end == -1:
+        line_end = len(content)
+    remainder = content[end:line_end]
+    title = (
+        r'''[ \t]+(?:"(?:\\.|[^"\\\r\n])*"|'''
+        r"'(?:\\.|[^'\\\r\n])*'|\((?:\\.|[^)\\\r\n])*\))[ \t]*"
+    )
+    if not (re.fullmatch(r"[ \t]*", remainder) or re.fullmatch(title, remainder)):
+        return None
+    return target, end
+
+
+def markdown_container_content(line):
+    """Remove blockquote container markers before scanning their Markdown."""
+    while True:
+        marker = re.match(r"^ {0,3}>[ \t]?", line)
+        if marker is None:
+            return line
+        line = line[marker.end():]
 
 
 def markdown_targets(content):
@@ -221,7 +307,8 @@ def markdown_targets(content):
     fence = None
     paragraph = False
     definition_continuation = False
-    for line in content.splitlines():
+    for source_line in content.splitlines():
+        line = markdown_container_content(source_line)
         continuation = definition_continuation
         definition_continuation = False
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
@@ -241,7 +328,7 @@ def markdown_targets(content):
             continue
         if line.expandtabs(4).startswith("    ") and not (paragraph or continuation):
             continue
-        prose.append(re.sub(r"(`+).*?\1", "", line))
+        prose.append(line)
         # Indented code cannot interrupt a paragraph. Headings, thematic breaks,
         # and reference definitions do not start paragraph continuations.
         definition = re.match(r"^ {0,3}(?=\[)", line)
@@ -257,7 +344,9 @@ def markdown_targets(content):
             or re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
             or (paragraph and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line))
         )
-    prose = "\n".join(prose)
+        if not paragraph and not definition_continuation:
+            prose.append("")
+    prose = markdown_without_code_spans("\n".join(prose))
     targets = set()
     references = {}
     labels = list(markdown_labels(prose))
@@ -271,30 +360,36 @@ def markdown_targets(content):
                 start += 1
                 while prose[start:start + 1] in (" ", "\t"):
                     start += 1
-            destination = markdown_destination(prose, start)
+            destination = markdown_reference_destination(prose, start)
             if destination is not None:
                 references.setdefault(" ".join(label.lower().split()), destination[0])
-    for _, label, end in labels:
+    linked_labels = []
+    for label_start, label, end in sorted(labels, key=lambda item: item[2]):
+        if any(label_start < inner_start and inner_end <= end
+               for inner_start, inner_end in linked_labels):
+            continue
+        target = None
         if prose[end:end + 1] == "(":
-            start = end + 1
-            while prose[start:start + 1] in (" ", "\t"):
-                start += 1
+            start = markdown_link_space(prose, end + 1)
             destination = markdown_destination(prose, start)
             if destination is not None:
-                target, end = destination
-                if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
-                    targets.add(target)
-            continue
-        if prose[end:end + 1] == "[":
+                candidate, destination_end = destination
+                if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''',
+                            prose[destination_end:]):
+                    target = candidate
+        elif prose[end:end + 1] == "[":
             reference = markdown_label(prose, end)
             if reference is None:
                 continue
             label = reference[0] or label
         elif prose[end:end + 1] == ":":
             continue
-        key = " ".join(label.lower().split())
-        if key in references:
-            targets.add(references[key])
+        if target is None:
+            key = " ".join(label.lower().split())
+            target = references.get(key)
+        if target is not None:
+            targets.add(target)
+            linked_labels.append((label_start, end))
     return sorted(targets)
 
 

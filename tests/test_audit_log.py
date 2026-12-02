@@ -639,6 +639,86 @@ class AuditLogTests(unittest.TestCase):
         (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
         self.assertEqual(self.audit()["status"], "PASS")
 
+    def test_wrapped_inline_surface_links_are_checked(self):
+        readme = self.root / "README.md"
+        target = self.root / "latest.md"
+        for content in (
+            "[latest](\nlatest&#46;md)\n",
+            "[read\nlatest](latest&#46;md)\n",
+        ):
+            with self.subTest(content=content, target_present=False):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+            target.write_text("Synthetic surface.\n", encoding="utf-8")
+            try:
+                with self.subTest(content=content, target_present=True):
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     ["latest.md"])
+            finally:
+                target.unlink()
+
+    def test_link_nested_inside_literal_brackets_is_checked(self):
+        readme = self.root / "README.md"
+        readme.write_text("[outer [latest](latest&#46;md)]\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+        (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"].get("links"), ["latest.md"])
+
+    def test_escaped_backtick_does_not_hide_surface_link(self):
+        readme = self.root / "README.md"
+        readme.write_text(r"\`[latest](latest.md)`", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+        (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"].get("links"), ["latest.md"])
+
+    def test_multiline_code_span_surface_examples_are_ignored(self):
+        (self.root / "README.md").write_text(
+            "`[latest](latest.md)\nexample`\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_code_spans_do_not_cross_heading_boundaries(self):
+        (self.root / "README.md").write_text(
+            "# `\n[latest](latest.md)`\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_blockquote_reference_surface_links_are_checked(self):
+        readme = self.root / "README.md"
+        readme.write_text(
+            "> [latest]\n>\n> [latest]: latest&#46;md\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+        (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"].get("links"), ["latest.md"])
+
+    def test_invalid_reference_definition_trailing_prose_is_ignored(self):
+        (self.root / "README.md").write_text(
+            "[latest]\n\n[latest]: latest.md garbage\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
     def test_escaped_ampersands_preserve_literal_character_reference_text(self):
         directory = self.root / "latest"
         directory.mkdir()
