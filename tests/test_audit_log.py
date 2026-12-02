@@ -227,6 +227,33 @@ class AuditLogTests(unittest.TestCase):
                 self.write_log([self.row(text)])
                 self.assert_failure()
 
+    def test_candidate_rejects_free_prose_lifecycle_nouns_and_synonyms(self):
+        for text in (
+            "Deployment to production succeeded.", "Installation completed.",
+            "The production rollout succeeded.", "The service is now live.",
+            "The release reached users.", "Publication is complete.",
+            "The candidate passed 2 checks. The service is now live.",
+            "The candidate passed 2 checks; production rollout succeeded.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]])
+                self.assertEqual(result["source_map"], [])
+
+    def test_candidate_bounded_check_results_pass(self):
+        for text in (
+            "The candidate passed 0 checks.", "The candidate passed 1 check.",
+            "The candidate failed 12 checks.",
+            "The candidate passed 12 checks; 0 sends occurred.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(len(result["source_map"]), 1)
+
     def test_candidate_cannot_claim_released_even_if_receipt_repeats_wording(self):
         for text in (
             "The candidate was released.", "The candidate RELEASED.",
@@ -423,7 +450,7 @@ class AuditLogTests(unittest.TestCase):
                 self.assertIn("DUPLICATE_CLAIM", [error["code"] for error in result["errors"]])
 
     def test_distinct_facts_from_same_receipt_pass(self):
-        text = "The next check remains unknown."
+        text = "The candidate passed 3 checks; 0 sends occurred."
         self.receipt["facts"]["next"] = dict(self.receipt["facts"]["result"], text=text)
         self.write_receipt()
         self.write_log([self.row(), self.row(text, href="../evidence/checks.json#next")])
@@ -686,6 +713,64 @@ class AuditLogTests(unittest.TestCase):
             with self.subTest(style=style):
                 (self.root / "README.md").write_text(content, encoding="utf-8")
                 self.assert_failure()
+
+    def test_reference_destinations_on_next_line_check_missing_surfaces(self):
+        for destination in ("  feed.xml", "    feed.xml", "\t<feed.xml>", "feed.xml"):
+            with self.subTest(destination=destination):
+                (self.root / "README.md").write_text(
+                    "[feed][target]\n\n[target]:\n" + destination + "\n", encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_reference_destinations_on_next_line_pass_with_regular_target(self):
+        (self.root / "feed.xml").write_text("Synthetic feed.\n", encoding="utf-8")
+        for destination in ("  feed.xml", "    feed.xml", "\t<feed.xml>", "feed.xml"):
+            with self.subTest(destination=destination):
+                (self.root / "README.md").write_text(
+                    "[feed][target]\n\n[target]:\n" + destination + "\n", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+
+    def test_reference_destination_cannot_skip_a_blank_line(self):
+        (self.root / "README.md").write_text(
+            "[feed][target]\n\n[target]:\n\n  feed.xml\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
+    def test_surface_links_inside_html_comments_are_ignored(self):
+        for content in (
+            "<!-- [feed](feed.xml) -->",
+            "Text <!-- [feed](feed.xml) --> continues.",
+            "<!--\n[feed](feed.xml)\n-->",
+            "<!-- [feed][target] -->\n\n[target]: feed.xml",
+            "[feed][target]\n\n<!--\n[target]:\n  feed.xml\n-->",
+            "<!--\n```markdown\n[feed](feed.xml)\n-->",
+            "<!-- ` [feed](feed.xml) -->",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
+    def test_html_comments_do_not_hide_active_surface_links(self):
+        for content in (
+            "Text <!-- hidden --> [feed](feed.xml)",
+            "[feed](feed.xml) <!-- hidden -->",
+            "<!--\n```markdown\n-->\n[feed](feed.xml)",
+            "Text <!-- ` hidden --> [feed](feed.xml) `",
+            "`<!--`\n[feed](feed.xml)",
+            "```markdown\n<!--\n```\n[feed](feed.xml)",
+            "    <!--\n\n[feed](feed.xml)",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
 
     def test_missing_surface_targets_with_nested_or_escaped_labels_fail(self):
         for content in (

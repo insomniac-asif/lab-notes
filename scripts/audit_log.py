@@ -39,6 +39,11 @@ NEGATED_RELEASE = re.compile(
     r"(?:installed|deployed|served|shipped|released|published)[.!]",
     re.I,
 )
+# Candidate receipts prove check outcomes, not arbitrary claims about effects.
+CANDIDATE_RESULT = re.compile(
+    r"The candidate (?:passed|failed) (?:0|[1-9][0-9]*) checks?"
+    r"(?:; 0 sends occurred)?[.!]"
+)
 MAX_JSON_DEPTH = 64
 
 
@@ -201,10 +206,12 @@ def markdown_labels(content):
 
 
 def markdown_targets(content):
-    """Read inline/reference links and URI autolinks outside Markdown code."""
+    """Read inline/reference links and URI autolinks outside code and comments."""
     prose = []
     fence = None
     paragraph = False
+    reference_pending = False
+    in_comment = comment_block = False
     for line in content.splitlines():
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
         if fence is not None:
@@ -213,20 +220,51 @@ def markdown_targets(content):
                 fence = None
                 paragraph = False
             continue
-        if marker:
-            fence = marker[1]
+        if comment_block or (not in_comment and re.match(r"^ {0,3}<!--", line)):
+            start = 0 if comment_block else line.index("<!--") + 4
+            comment_block = "-->" not in line[start:]
+            prose.append("")
+            paragraph = reference_pending = False
             continue
+        if marker and not in_comment:
+            fence = marker[1]
+            reference_pending = False
+            continue
+        if (not in_comment and line.expandtabs(4).startswith("    ")
+                and not paragraph and not reference_pending):
+            continue
+        visible = []
+        position = 0
+        while position < len(line):
+            if in_comment:
+                end = line.find("-->", position)
+                if end == -1:
+                    break
+                in_comment = False
+                position = end + 3
+                continue
+            token = re.search(r"\\.|(`+).*?\1|<!--", line[position:])
+            if token is None:
+                visible.append(line[position:])
+                break
+            visible.append(line[position:position + token.start()])
+            if token[0] == "<!--":
+                in_comment = True
+            elif token[0].startswith("\\"):
+                visible.append(token[0])
+            position += token.end()
+        line = "".join(visible)
         if not line.strip():
             prose.append("")
-            paragraph = False
+            paragraph = reference_pending = False
             continue
-        if line.expandtabs(4).startswith("    ") and not paragraph:
-            continue
-        prose.append(re.sub(r"(`+).*?\1", "", line))
+        prose.append(line)
         # Indented code cannot interrupt a paragraph. Headings, thematic breaks,
         # and reference definitions do not start paragraph continuations.
         definition = re.match(r"^ {0,3}(?=\[)", line)
         label = markdown_label(line, definition.end()) if definition else None
+        reference_pending = (label is not None
+                             and re.fullmatch(r":[ \t]*", line[label[1]:]) is not None)
         paragraph = not (
             re.match(r"^ {0,3}#{1,6}(?:\s|$)", line)
             or (label is not None and line[label[1]:].startswith(":"))
@@ -243,9 +281,7 @@ def markdown_targets(content):
     for start, label, end in labels:
         if (prose[end:end + 1] == ":"
                 and re.fullmatch(r" {0,3}", prose[prose.rfind("\n", 0, start) + 1:start])):
-            start = end + 1
-            while prose[start:start + 1] in (" ", "\t"):
-                start += 1
+            start = end + 1 + re.match(r"[ \t]*(?:\n[ \t]*)?", prose[end + 1:]).end()
             destination = markdown_destination(prose, start)
             if destination is not None:
                 references.setdefault(" ".join(label.lower().split()), destination[0])
@@ -328,6 +364,7 @@ def audit_log(log_path, evidence_path, repo_root=None):
                   "Offline correspondence only; supplied receipts are not independently authenticated.",
                   "No runtime, publication, remote links, or prose-quality verification.",
                   "Surface link checks cover inline/reference README Markdown and URI autolinks, not HTML anchors.",
+                  "Candidate prose is limited to check-count results and whole direct negative lifecycle statements.",
               ]}
 
     def error(code, message, line=None):
@@ -453,6 +490,9 @@ def audit_log(log_path, evidence_path, repo_root=None):
                     raise AuditError("Claim text and citation labels must be printable ASCII without markup delimiters")
                 negative_assertion = (receipt["kind"] == "candidate_test"
                                       and NEGATED_RELEASE.fullmatch(text) is not None)
+                if (receipt["kind"] == "candidate_test" and not negative_assertion
+                        and CANDIDATE_RESULT.fullmatch(text) is None):
+                    raise AuditError("Candidate text must be a bounded check-count result or a whole negative lifecycle statement")
                 allowed_lifecycle_words = (state, "released") if state == "shipped" else (state,)
                 if (any(word.lower() not in allowed_lifecycle_words
                         for word in RELEASE_WORDS.findall(source_id))
