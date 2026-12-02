@@ -730,6 +730,154 @@ class AuditLogTests(unittest.TestCase):
         (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
         self.assertEqual(self.audit()["status"], "PASS")
 
+    def test_character_references_in_surface_destinations_are_decoded(self):
+        for content in (
+            "[feed](feed&#46;xml)",
+            "[feed](feed&#x2e;xml)",
+            "[feed](<feed&#X2E;xml>)",
+            "[feed](feed&period;xml)",
+            "[feed][target]\n\n[target]: feed&#46;xml",
+            "[feed][]\n\n[feed]: <feed&period;xml>",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                target = self.root / "feed.xml"
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+                finally:
+                    target.unlink()
+
+    def test_destination_character_references_require_unescaped_complete_entities(self):
+        for content in (
+            r"[feed](feed\&#46;xml)",
+            "[feed](feed&#46xml)",
+            "[feed](feed&amp;#46;xml)",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
+    def test_multiline_inline_surface_links_check_missing_and_present_targets(self):
+        for content in (
+            "[Read\nfeed](feed.xml)",
+            "[feed](\nfeed.xml)",
+            "[Read\nfeed](\n  <feed.xml>\n)",
+            "> [Read\n> feed](\n> feed.xml)",
+            "- [Read\n  feed](\n  feed.xml)",
+            "[Read\nfeed][target]\n\n[target]: feed.xml",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                target = self.root / "feed.xml"
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+                finally:
+                    target.unlink()
+
+    def test_inline_surface_links_cannot_cross_block_boundaries(self):
+        for content in (
+            "[Read\n\nfeed](feed.xml)",
+            "[feed](\n\nfeed.xml)",
+            "[Read\n# feed](feed.xml)",
+            "# [Read\nfeed](feed.xml)",
+            "- [Read\n- feed](feed.xml)",
+            "[Read\n```text\nexample\n```\nfeed](feed.xml)",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
+    def test_raw_html_blocks_do_not_declare_markdown_surface_links(self):
+        for content in (
+            "<pre>\n[feed](feed.xml)\n</pre>",
+            "<script>\n[feed](feed.xml)\n</script>",
+            "<STYLE>\n[feed](feed.xml)\n</STYLE>",
+            "<textarea>\n[feed](feed.xml)\n</textarea>",
+            "<pre>\n\n[feed](feed.xml)",
+            "<div>\n[feed](feed.xml)\n</div>",
+            "<section>\n[feed](feed.xml)\n</section>",
+            '<custom data-kind="example">\n[feed](feed.xml)\n</custom>',
+            "<?example\n[feed](feed.xml)\n?>",
+            "<!DOCTYPE example\n[feed](feed.xml)\n>",
+            "<![CDATA[\n[feed](feed.xml)\n]]>",
+            "> <pre>\n> [feed](feed.xml)\n> </pre>",
+            "- <pre>\n  [feed](feed.xml)\n  </pre>",
+            "<pre>\n[target]: feed.xml\n</pre>\n\n[feed][target]",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
+    def test_raw_html_blocks_preserve_following_active_surface_links(self):
+        for content in (
+            "<pre>\n[archive](archive.md)\n</pre>\n[feed](feed.xml)",
+            "<div>\n[archive](archive.md)\n</div>\n\n[feed](feed.xml)",
+            "<custom>\n[archive](archive.md)\n</custom>\n\n[feed](feed.xml)",
+            "> <pre>\n> [archive](archive.md)\n[feed](feed.xml)",
+            "- <pre>\n  [archive](archive.md)\n- [feed](feed.xml)",
+            "Text <pre> [feed](feed.xml)",
+            "Text\n<custom>\n[feed](feed.xml)",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                target = self.root / "feed.xml"
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+                    self.assertEqual(result["site_surfaces"]["archive"]["status"], "NOT_PRESENT")
+                finally:
+                    target.unlink()
+
+    def test_markdown_images_do_not_declare_surface_hyperlinks(self):
+        for active, content in (
+            (False, "![feed](feed.xml)"),
+            (False, "![feed](<feed.xml> 'Example')"),
+            (False, "![feed][target]\n\n[target]: feed.xml"),
+            (False, "![feed][]\n\n[feed]: feed.xml"),
+            (False, "![feed]\n\n[feed]: feed.xml"),
+            (False, "![Read\nfeed](feed.xml)"),
+            (True, "![feed](archive.md) [feed](feed.xml)"),
+            (True, "[![preview](archive.md)](feed.xml)"),
+            (True, r"\![feed](feed.xml)"),
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "FAIL" if active else "PASS", result)
+                self.assertEqual(result["site_surfaces"]["archive"]["status"], "NOT_PRESENT")
+                target = self.root / "feed.xml"
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["feed"].get("links"),
+                                     ["feed.xml"] if active else None)
+                finally:
+                    target.unlink()
+
     def test_balanced_and_escaped_surface_destinations_pass_when_present(self):
         directory = self.root / "latest"
         directory.mkdir()
@@ -778,6 +926,17 @@ class AuditLogTests(unittest.TestCase):
                 result = self.audit()
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+
+    def test_html_looking_reference_destination_remains_a_surface_link(self):
+        (self.root / "README.md").write_text(
+            "[feed][target]\n\n[target]:\n<feed>\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+        (self.root / "feed").write_text("Synthetic surface.\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed"])
 
     def test_reference_destination_cannot_skip_a_blank_line(self):
         (self.root / "README.md").write_text(

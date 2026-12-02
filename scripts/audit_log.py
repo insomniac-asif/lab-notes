@@ -6,6 +6,7 @@ import json
 import os
 import re
 from datetime import date
+from html import unescape
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -55,6 +56,9 @@ CANDIDATE_RESULT = re.compile(
     r"(?:; 0 sends occurred)?[.!]"
 )
 MAX_JSON_DEPTH = 64
+MARKDOWN_ENTITY = re.compile(
+    r"&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});"
+)
 
 
 class AuditError(ValueError):
@@ -159,6 +163,12 @@ def markdown_destination(content, start):
                 target.append(following)
                 position += 2
                 continue
+        if char == "&":
+            entity = MARKDOWN_ENTITY.match(content, position)
+            if entity is not None:
+                target.append(unescape(entity[0]))
+                position = entity.end()
+                continue
         if angled:
             if char == ">":
                 return "".join(target), position + 1
@@ -195,7 +205,7 @@ def markdown_label(content, start):
             depth -= 1
             if depth == 0:
                 return content[start + 1:position], position + 1
-        elif char in "\r\n":
+        elif char in "\r\n" and re.match(r"\r?\n[ \t]*\r?\n", content[position:]):
             return None
         position += 1
     return None
@@ -207,10 +217,16 @@ def markdown_labels(content):
         if content[position] == "\\":
             position += 2
             continue
-        label = markdown_label(content, position)
+        image = content[position:position + 2] == "!["
+        label = markdown_label(content, position + int(image))
         if label is not None:
-            yield position, label[0], label[1]
+            if not image:
+                yield position, label[0], label[1]
             position = label[1]
+            if image:
+                reference = markdown_label(content, position)
+                if reference is not None:
+                    position = reference[1]
         else:
             position += 1
 
@@ -222,8 +238,36 @@ def markdown_fence(line):
     return marker
 
 
+def markdown_html_end(line, paragraph=False):
+    """Return a raw HTML block's terminator, or an empty string for blank-line ends."""
+    if re.match(r"^ {0,3}<(?:script|pre|style|textarea)(?:\s|>|$)", line, re.I):
+        return r"(?i)</(?:script|pre|style|textarea)>"
+    for opening, closing in ((r"<\?", r"\?>"), (r"<![A-Z]", ">"),
+                             (r"<!\[CDATA\[", r"\]\]>")):
+        if re.match(r"^ {0,3}" + opening, line):
+            return closing
+    block_tags = (
+        "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|"
+        "dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|"
+        "frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|"
+        "nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|"
+        "tfoot|th|thead|title|tr|track|ul"
+    )
+    if re.match(r"^ {0,3}</?(?:" + block_tags + r")(?:\s|/?>|$)", line, re.I):
+        return ""
+    # A complete generic tag can start a block, but cannot interrupt prose.
+    attribute = (r"[A-Za-z_:][A-Za-z0-9_.:-]*"
+                 r'''(?:\s*=\s*(?:[^\s\"'=<>`]+|'[^']*'|"[^"]*"))?''')
+    if not paragraph and re.fullmatch(
+            r" {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+" + attribute
+            + r")*\s*/?>|</[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*", line):
+        return ""
+    return None
+
+
 def markdown_block_start(line):
     return (markdown_fence(line) is not None
+            or markdown_html_end(line, paragraph=True) is not None
             or re.match(r"^ {0,3}(?:#{1,6}(?:\s|$)|>|<!--|(?:[-+*]|0*1[.)]) +\S)", line)
             or re.fullmatch(r" {0,3}(?:=+|-+|(?:\* *){3,}|(?:_ *){3,}|(?:- *){3,}) *", line))
 
@@ -295,6 +339,7 @@ def markdown_targets(content):
     """Read inline/reference links and URI autolinks outside code and comments."""
     prose = []
     fence = None
+    html_end = None
     paragraph = False
     reference_pending = False
     in_comment = False
@@ -303,14 +348,17 @@ def markdown_targets(content):
     lines = content.splitlines()
     for number, raw_line in enumerate(lines):
         line, following = markdown_container(
-            raw_line, containers, number, extend=fence is None,
-            paragraph=paragraph and fence is None)
+            raw_line, containers, number, extend=fence is None and html_end is None,
+            paragraph=paragraph and fence is None and html_end is None)
         if following != containers:
-            # Fences end with their container, even without a closing marker.
-            fence = None
+            # Raw blocks end with their container, even without a closing marker.
+            fence = html_end = None
             paragraph = reference_pending = False
+            prose.append("")
             line, following = markdown_container(raw_line, containers, number)
         containers = following
+        if not reference_pending and (not paragraph or markdown_block_start(line)):
+            prose.append("")
         position = 0
         had_code = code_end is not None
         if code_end is not None:
@@ -319,6 +367,16 @@ def markdown_targets(content):
                 continue
             position = code_end[1]
             code_end = None
+        if (html_end is None and not in_comment and not had_code and fence is None
+                and not reference_pending):
+            html_end = markdown_html_end(line, paragraph=paragraph)
+        if html_end is not None:
+            if ((html_end == "" and not line.strip())
+                    or (html_end and re.search(html_end, line))):
+                html_end = None
+            paragraph = reference_pending = False
+            prose.append("")
+            continue
         marker = markdown_fence(line)
         if fence is not None:
             if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
@@ -398,9 +456,7 @@ def markdown_targets(content):
                 references.setdefault(" ".join(label.lower().split()), destination[0])
     for _, label, end in labels:
         if prose[end:end + 1] == "(":
-            start = end + 1
-            while prose[start:start + 1] in (" ", "\t"):
-                start += 1
+            start = end + 1 + re.match(r"[ \t]*(?:\n[ \t]*)?", prose[end + 1:]).end()
             destination = markdown_destination(prose, start)
             if destination is not None:
                 target, end = destination
