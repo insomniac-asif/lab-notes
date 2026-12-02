@@ -7,6 +7,7 @@ import json
 import os
 import re
 from datetime import date
+from html.entities import html5 as HTML5_CHARACTER_REFERENCES
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -132,9 +133,11 @@ def surface_name(target):
     return None
 
 
-def decode_character_references(value):
-    """Decode only semicolon-terminated CommonMark character references."""
-    return CHARACTER_REFERENCE.sub(lambda match: html.unescape(match.group()), value)
+def decode_character_reference(value):
+    """Decode one exact CommonMark character reference."""
+    if value.startswith("&#"):
+        return html.unescape(value)
+    return HTML5_CHARACTER_REFERENCES.get(value[1:], value)
 
 
 def markdown_destination(content, start):
@@ -151,9 +154,14 @@ def markdown_destination(content, start):
                 target.append(following)
                 position += 2
                 continue
+        reference = CHARACTER_REFERENCE.match(content, position)
+        if reference is not None:
+            target.append(decode_character_reference(reference.group()))
+            position = reference.end()
+            continue
         if angled:
             if char == ">":
-                return decode_character_references("".join(target)), position + 1
+                return "".join(target), position + 1
             if char in "<\r\n":
                 return None
         else:
@@ -167,7 +175,7 @@ def markdown_destination(content, start):
         position += 1
     if angled or depth or not target:
         return None
-    return decode_character_references("".join(target)), position
+    return "".join(target), position
 
 
 def markdown_label(content, start):

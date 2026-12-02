@@ -639,6 +639,54 @@ class AuditLogTests(unittest.TestCase):
         (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
         self.assertEqual(self.audit()["status"], "PASS")
 
+    def test_escaped_ampersands_preserve_literal_character_reference_text(self):
+        directory = self.root / "latest"
+        directory.mkdir()
+        (directory / ".md").write_text("Decoded-path decoy.\n", encoding="utf-8")
+        target = r"latest/\&period;md"
+        readme = self.root / "README.md"
+        contents = (f"[latest]({target})\n", f"[latest]\n\n[latest]: {target}\n")
+        for content in contents:
+            with self.subTest(content=content, literal_exists=False):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+        (directory / ".md").unlink()
+        (directory / "&period;md").write_text("Literal character-reference text.\n", encoding="utf-8")
+        for content in contents:
+            with self.subTest(content=content, literal_exists=True):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                 ["latest/&period;md"])
+
+    def test_unknown_named_character_references_are_not_partially_decoded(self):
+        directory = self.root / "latest"
+        directory.mkdir()
+        (directory / "\u00acit;.md").write_text("Partially decoded-path decoy.\n", encoding="utf-8")
+        target = "latest/&notit;.md"
+        readme = self.root / "README.md"
+        contents = (f"[latest]({target})\n", f"[latest]\n\n[latest]: {target}\n")
+        for content in contents:
+            with self.subTest(content=content, literal_exists=False):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+        (directory / "\u00acit;.md").unlink()
+        (directory / "&notit;.md").write_text("Literal unknown reference.\n", encoding="utf-8")
+        for content in contents:
+            with self.subTest(content=content, literal_exists=True):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                 [target])
+
     def test_balanced_and_escaped_surface_destinations_pass_when_present(self):
         directory = self.root / "latest"
         directory.mkdir()
