@@ -89,7 +89,7 @@ class AuditLogTests(unittest.TestCase):
     def audit(self):
         return audit_log(self.log, self.index_path, self.root)
 
-    def assert_cli_status(self, status):
+    def assert_cli_status(self, status, error_code="EVIDENCE"):
         completed = subprocess.run(
             [sys.executable, "-B", str(SCRIPT), "--log", str(self.log),
              "--evidence", str(self.index_path), "--root", str(self.root)],
@@ -100,7 +100,7 @@ class AuditLogTests(unittest.TestCase):
         self.assertEqual(result["status"], status, result)
         self.assertEqual(completed.returncode, 1 if status == "FAIL" else 0, result)
         if status == "FAIL":
-            self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]], result)
+            self.assertIn(error_code, [error["code"] for error in result["errors"]], result)
         else:
             self.assertEqual(result["errors"], [], result)
         return result
@@ -236,6 +236,7 @@ class AuditLogTests(unittest.TestCase):
             ("served", "The release is live in production."),
             ("served", "The candidate is serving users."),
             ("served", "The candidate is available to users."),
+            ("served", "The candidate is available-to-users."),
         )
         capabilities = (
             ("candidate_test", "actual", "candidate"),
@@ -270,6 +271,7 @@ class AuditLogTests(unittest.TestCase):
                 "The candidate is not in production.",
                 "The candidate is not serving users.",
                 "The candidate is not available to users.",
+                "The candidate is not available-to-users.",
             ):
                 with self.subTest(text=text, kind=kind):
                     self.write_claim(text, kind=kind, status=status, state=state)
@@ -364,6 +366,7 @@ class AuditLogTests(unittest.TestCase):
             "The candidate is not yet live in production.",
             "The candidate is not serving users.",
             "It is not available to users.",
+            "It is not available-to-users.",
         ):
             with self.subTest(text=text):
                 self.write_claim(text)
@@ -388,6 +391,7 @@ class AuditLogTests(unittest.TestCase):
             ("release", "shipped", "launched"),
             ("deployment", "deployed", "rolled-out"),
             ("served_readback", "served", "live"),
+            ("served_readback", "served", "available-to-users"),
         ):
             for source_kind, source_state in ((kind, state), ("candidate_test", "candidate")):
                 with self.subTest(label=label, kind=source_kind):
@@ -400,8 +404,21 @@ class AuditLogTests(unittest.TestCase):
                     result = self.audit()
                     if source_state == state:
                         self.assertEqual(result["status"], "PASS", result)
+                        self.assert_cli_status("PASS")
                     else:
                         self.assert_failure(result)
+                        self.assert_cli_status("FAIL")
+
+    def test_unknown_cannot_imply_served_availability_in_citation_label(self):
+        text = "The remote state remains unknown."
+        self.write_claim(text, kind="unknown_record", status="unknown", state="unknown")
+        label = "available-to-users"
+        self.index["sources"][label] = dict(self.index["sources"]["checks"])
+        self.write_json(self.index_path, self.index)
+        self.write_log([self.row(text, status="UNKNOWN", state="unknown", source=label,
+                                 href="../evidence/checks.json#result")])
+        result = self.assert_cli_status("FAIL")
+        self.assertEqual(result["source_map"], [], result)
 
     def test_neutral_candidate_release_and_production_wording_passes(self):
         for text in (
@@ -709,6 +726,12 @@ class AuditLogTests(unittest.TestCase):
         self.log.unlink()
         self.assert_failure()
 
+    def test_meaningful_day_without_claims_fails_instead_of_skipping(self):
+        self.write_log([])
+        result = self.assert_cli_status("FAIL", error_code="CITATION")
+        self.assertEqual(result["claims"], [], result)
+        self.assertEqual(result["source_map"], [], result)
+
     def test_malformed_index_shapes_fail_cleanly(self):
         for value in ([], None, {"work_date": WORK_DATE},
                       {"work_date": WORK_DATE, "meaningful_work": "false", "sources": []}):
@@ -934,6 +957,47 @@ class AuditLogTests(unittest.TestCase):
                 self.assertEqual(result["site_surfaces"][name]["external_links"], [target])
                 self.assertEqual(result["site_surfaces"][name]["status"], "NOT_PRESENT")
                 self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+
+    def test_conventional_surface_symlinks_are_not_local_repository_surfaces(self):
+        outside = self.fixture / "outside"
+        outside.mkdir()
+        (outside / "index.md").write_text("Synthetic external surface.\n", encoding="utf-8")
+        for name, target, destination in (
+            ("latest", "latest.md", outside / "index.md"),
+            ("archive", "archive.md", outside / "index.md"),
+            ("feed", "feed.xml", outside / "index.md"),
+            ("sitemap", "sitemap.xml", outside / "index.md"),
+            ("latest", "latest", outside),
+            ("latest", "latest.md", outside / "missing.md"),
+            ("latest", "latest.md", self.log),
+        ):
+            with self.subTest(target=target, destination=destination.name):
+                link = self.root / target
+                try:
+                    link.symlink_to(destination, target_is_directory=destination.is_dir())
+                except OSError as error:
+                    self.skipTest(f"Symlink creation unavailable: {type(error).__name__}")
+                try:
+                    result = self.audit()
+                    self.assert_failure(result)
+                    self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                    self.assertEqual(result["site_surfaces"][name]["status"], "NOT_PRESENT")
+                    self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+                finally:
+                    link.unlink()
+
+    def test_conventional_regular_surfaces_are_discovered_without_readme(self):
+        for name, target in (("latest", "latest/index.md"), ("archive", "archive.md"),
+                             ("feed", "feed.xml"), ("sitemap", "sitemap.xml")):
+            path = self.root / target
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("Synthetic local surface.\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        for name in ("latest", "archive", "feed", "sitemap"):
+            with self.subTest(surface=name):
+                self.assertEqual(result["site_surfaces"][name]["status"], "PRESENT")
+                self.assertEqual(result["site_surfaces"][name]["ownership"], "LOCAL")
 
     def test_absent_local_site_surfaces_remain_not_present_unknown(self):
         result = self.audit()

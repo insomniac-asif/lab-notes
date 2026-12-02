@@ -36,7 +36,7 @@ RELEASE_WORDS = re.compile(
     r"\b(?:"
     r"(?P<installed>installed)|"
     r"(?P<deployed>deployed|rolled[ -]+out|in[ -]+production)|"
-    r"(?P<served>served|live(?:[ -]+in[ -]+production)?|serving(?: users| traffic)?|available to users)|"
+    r"(?P<served>served|live(?:[ -]+in[ -]+production)?|serving(?: users| traffic)?|available[ -]+to[ -]+users)|"
     r"(?P<shipped>shipped|released(?: to users)?|launched)|"
     r"(?P<published>published)"
     r")\b",
@@ -307,7 +307,13 @@ def check_surfaces(root):
         "sitemap": ("sitemap.xml",),
     }
     for name, paths in candidates.items():
-        found = [path for path in paths if (root / path).exists()]
+        found = []
+        for path in paths:
+            try:
+                if contained_path(root, path).exists():
+                    found.append(path)
+            except AuditError as exc:
+                errors.append({"code": "BROKEN_SITE_LINK", "surface": name, "message": str(exc)})
         if found:
             report[name] = {"status": "PRESENT", "ownership": "LOCAL", "paths": found}
     readme = root / "README.md"
@@ -479,6 +485,8 @@ def audit_log(log_path, evidence_path, repo_root=None):
                 })
             except (AuditError, OSError, ValueError, TypeError) as exc:
                 error("EVIDENCE", failure_message(exc), number)
+        if not result["claims"]:
+            error("CITATION", "A meaningful-work draft must contain at least one validated claim")
         if result["errors"]:
             return result
         if not any(row["status"] == "actual" for row in result["claims"]):
