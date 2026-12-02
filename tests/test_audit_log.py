@@ -227,6 +227,36 @@ class AuditLogTests(unittest.TestCase):
                 self.write_log([self.row(text)])
                 self.assert_failure()
 
+    def test_candidate_cannot_claim_released_even_if_receipt_repeats_wording(self):
+        for text in (
+            "The candidate was released.", "The candidate RELEASED.",
+            "Nothing released? Yes, it did.", "The candidate was not only released.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_failure()
+
+    def test_released_citation_label_requires_release_receipt(self):
+        self.index["sources"]["released"] = self.index["sources"].pop("checks")
+        self.write_json(self.index_path, self.index)
+        self.write_log([self.row(source="released", href="../evidence/checks.json#result")])
+        self.assert_failure()
+
+    def test_release_receipt_supports_released_wording_and_label(self):
+        self.write_claim("The fixture was released.", kind="release", state="shipped")
+        self.index["sources"]["released"] = self.index["sources"].pop("checks")
+        self.write_json(self.index_path, self.index)
+        self.write_log([self.row("The fixture was released.", state="shipped",
+                                 source="released", href="../evidence/checks.json#result")])
+        self.assertEqual(self.audit()["status"], "PASS")
+
+    def test_direct_negative_released_statements_pass(self):
+        for text in ("Nothing released.", "Not yet released.",
+                     "The candidate was not released."):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assertEqual(self.audit()["status"], "PASS")
+
     def test_cli_candidate_rejects_obscured_lifecycle_words(self):
         forms = {
             "strong": lambda word: word[:3] + "**" + word[3:] + "**",
@@ -741,6 +771,34 @@ class AuditLogTests(unittest.TestCase):
                     "status": "PRESENT", "ownership": "LOCAL", "paths": [target],
                 })
 
+    def test_discovered_surface_directories_are_rejected(self):
+        for name, target in (("latest", "latest/index.md"), ("archive", "archive.html"),
+                             ("feed", "feed.xml"), ("sitemap", "sitemap.xml")):
+            with self.subTest(surface=name):
+                path = self.root / target
+                path.mkdir(parents=True)
+                try:
+                    result = self.audit()
+                    self.assert_failure(result)
+                    self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                    self.assertEqual(result["site_surfaces"][name]["status"], "NOT_PRESENT")
+                    self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+                    self.assertNotIn("paths", result["site_surfaces"][name])
+                finally:
+                    path.rmdir()
+
+    def test_declared_surface_directories_are_rejected(self):
+        for name in ("latest", "archive", "feed", "sitemap"):
+            with self.subTest(surface=name):
+                target = f"{name}/synthetic-directory"
+                (self.root / target).mkdir(parents=True)
+                (self.root / "README.md").write_text(f"[{name}]({target})\n", encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+                self.assertNotIn("links", result["site_surfaces"][name])
+
     def test_discovered_symlink_surfaces_are_rejected_without_readme_links(self):
         outside = self.fixture / "external.xml"
         outside.write_text("External synthetic surface.\n", encoding="utf-8")
@@ -805,6 +863,37 @@ class AuditLogTests(unittest.TestCase):
                 self.assertEqual(result["site_surfaces"][name]["external_links"], [target])
                 self.assertEqual(result["site_surfaces"][name]["status"], "NOT_PRESENT")
                 self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+
+    def test_external_site_surface_autolinks_are_reported_without_fetching(self):
+        targets = {
+            "latest": "https://example.invalid/latest/",
+            "archive": "https://example.invalid/archive/",
+            "feed": "https://example.invalid/feed.xml",
+            "sitemap": "https://example.invalid/sitemap.xml",
+        }
+        (self.root / "README.md").write_text(
+            "\n".join(f"<{target}>" for target in targets.values()), encoding="utf-8")
+        with mock.patch("socket.socket", side_effect=AssertionError("Network access forbidden")) as socket_call, \
+                mock.patch("urllib.request.urlopen", side_effect=AssertionError("Fetch forbidden")) as fetch_call:
+            result = self.audit()
+        socket_call.assert_not_called()
+        fetch_call.assert_not_called()
+        self.assertEqual(result["status"], "PASS", result)
+        for name, target in targets.items():
+            with self.subTest(surface=name):
+                self.assertEqual(result["site_surfaces"][name].get("external_links"), [target])
+                self.assertEqual(result["site_surfaces"][name]["status"], "NOT_PRESENT")
+                self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+
+    def test_code_and_escaped_surface_autolinks_are_ignored(self):
+        target = "https://example.invalid/feed.xml"
+        for content in (f"`<{target}>`", f"```markdown\n<{target}>\n```",
+                        f"    <{target}>", f"\\<{target}>"):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertNotIn("external_links", result["site_surfaces"]["feed"])
 
     def test_absent_local_site_surfaces_remain_not_present_unknown(self):
         result = self.audit()
