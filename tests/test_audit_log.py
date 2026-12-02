@@ -477,6 +477,60 @@ class AuditLogTests(unittest.TestCase):
                                                   for error in result["errors"]])
                         self.assertEqual(result["source_map"], [])
 
+    def test_lifecycle_paraphrases_require_matching_capabilities(self):
+        for expected_kind, expected_state, text in (
+            ("deployment", "deployed", "The service rolled out to users."),
+            ("deployment", "deployed", "The service was rolled-out to users."),
+            ("deployment", "deployed", "The service rolled  out to users."),
+            ("served_readback", "served", "Users accessed the service."),
+            ("installation", "installed", "The package setup completed on the host."),
+            ("installation", "installed", "The package was set up on the host."),
+            ("installation", "installed", "The package was set  up on the host."),
+            ("publication", "published", "The post became public."),
+        ):
+            for kind, state in (("observation", "observed"),) + LIFECYCLE_KINDS:
+                with self.subTest(text=text, kind=kind):
+                    self.write_claim(text, kind=kind, state=state)
+                    result = self.audit()
+                    if kind == expected_kind:
+                        self.assertEqual(result["status"], "PASS", result)
+                        self.assertEqual(result["source_map"], [{
+                            "source": "evidence/checks.json",
+                            "sha256": self.index["sources"]["checks"]["sha256"],
+                            "fact": "result", "destination": f"logs/{WORK_DATE}.md",
+                            "line": 7,
+                        }])
+                    else:
+                        self.assert_failure(result)
+                        self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]])
+                        self.assertEqual(result["source_map"], [])
+
+    def test_compound_lifecycle_labels_require_matching_capabilities(self):
+        for expected_kind, expected_state, label in (
+            ("deployment", "deployed", "productionReadback"),
+            ("release", "shipped", "shipped2"),
+            ("served_readback", "served", "accessed2"),
+            ("installation", "installed", "setupReceipt"),
+            ("publication", "published", "publicReadback"),
+        ):
+            for kind, state in (("observation", "observed"),) + LIFECYCLE_KINDS:
+                for source in (label, label.upper()):
+                    with self.subTest(label=source, kind=kind):
+                        text = "The fixture was inspected."
+                        self.write_claim(text, kind=kind, state=state)
+                        self.index["sources"][source] = dict(self.index["sources"]["checks"])
+                        self.write_json(self.index_path, self.index)
+                        self.write_log([self.row(text, state=state, source=source,
+                                                 href="../evidence/checks.json#result")])
+                        result = self.audit()
+                        if kind == expected_kind:
+                            self.assertEqual(result["status"], "PASS", result)
+                            self.assertEqual(len(result["source_map"]), 1)
+                        else:
+                            self.assert_failure(result)
+                            self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]])
+                            self.assertEqual(result["source_map"], [])
+
     def test_lifecycle_synonyms_pass_only_with_matching_receipts(self):
         for kind, state, text in (
             ("installation", "installed", "Installation completed."),
@@ -823,6 +877,79 @@ class AuditLogTests(unittest.TestCase):
                 self.assertTrue(result["site_surfaces"]["latest"]["links"])
         (self.root / "README.md").write_text("[latest](latest/(missing).md)", encoding="utf-8")
         self.assert_failure()
+
+    def test_character_reference_surface_destinations_are_checked(self):
+        for encoded, decoded, surface in (
+            ("f&#101;ed.xml", "feed.xml", "feed"),
+            ("f&#x65;ed.xml", "feed.xml", "feed"),
+            ("feed&period;xml", "feed.xml", "feed"),
+            ("archive&sol;index.md", "archive/index.md", "archive"),
+        ):
+            for content in (
+                f"[surface]({encoded})",
+                f"[surface](<{encoded}>)",
+                f"[surface][target]\n\n[target]: {encoded}",
+                f"[surface][target]\n\n[target]:\n  <{encoded}>",
+            ):
+                with self.subTest(content=content):
+                    (self.root / "README.md").write_text(content, encoding="utf-8")
+                    result = self.audit()
+                    self.assert_failure(result)
+                    self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                    target = self.root / decoded
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text("Synthetic surface.\n", encoding="utf-8")
+                    try:
+                        result = self.audit()
+                        self.assertEqual(result["status"], "PASS", result)
+                        self.assertEqual(result["site_surfaces"][surface].get("links"), [decoded])
+                    finally:
+                        target.unlink()
+
+    def test_character_references_preserve_escapes_and_decode_once(self):
+        for content in (
+            r"[feed](f\&#101;ed.xml)",
+            "[feed](f&amp;#101;ed.xml)",
+            "`[feed](f&#101;ed.xml)`",
+            "<!-- [feed](f&#101;ed.xml) -->",
+            "<https://example.invalid/f&#101;ed.xml>",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+                self.assertNotIn("external_links", result["site_surfaces"]["feed"])
+
+    def test_multiline_inline_surface_destinations_are_checked(self):
+        for content in (
+            "[feed](\nfeed.xml\n)",
+            "[feed](\n  <feed.xml>\n)",
+            "[feed]( \t\n\tfeed.xml\n)",
+            '[feed](\nfeed.xml\n"Synthetic title"\n)',
+            "[feed](\nf&#101;ed.xml\n)",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                target = self.root / "feed.xml"
+                target.write_text("Synthetic feed.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+                finally:
+                    target.unlink()
+
+    def test_inline_destinations_cannot_skip_a_blank_line(self):
+        for content in ("[feed](\n\nfeed.xml)", "[feed](feed.xml\n\n)"):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
 
     def test_missing_reference_style_surface_targets_fail(self):
         for style, content in (

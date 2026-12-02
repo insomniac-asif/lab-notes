@@ -6,6 +6,7 @@ import json
 import os
 import re
 from datetime import date
+from html import unescape
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -31,18 +32,22 @@ PROVENANCE = re.compile(
     r"Review: (pending|accepted|changes requested|rejected)\.$"
 )
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
-LIFECYCLE_WORDS = {
-    "installed": ("installed", "installation"),
-    "deployed": ("deployed", "deployment", "rollout", "production"),
-    "served": ("served", "live", "access", "accessible", "available", "availability"),
-    "shipped": ("shipped", "released", "release", "launch", "launched"),
-    "published": ("published", "publication"),
+LIFECYCLE_PATTERNS = {
+    "installed": r"install(?:s|ed|ing|ations?)?|set(?:s|ting)?[ -]*up",
+    "deployed": r"deploy(?:s|ed|ing|ments?)?|roll(?:s|ed|ing)?[ -]*outs?|production",
+    "served": r"serv(?:e[ds]?|ing)|live|access(?:es|ed|ing|ib(?:le|ility))?|availab(?:le|ility)",
+    "shipped": r"ship(?:s|ped|ping)?|releas(?:e[ds]?|ing)|launch(?:es|ed|ing)?",
+    "published": r"publish(?:es|ed|ing)?|public(?:ations?|ly)?",
 }
-# Use the capability vocabulary for both detection and permission checks.
+# Inflections and phrases retain their capability; detection is case insensitive.
 RELEASE_WORDS = re.compile(
-    r"\b(" + "|".join(word for words in LIFECYCLE_WORDS.values() for word in words) + r")\b",
+    r"\b(?:" + "|".join(LIFECYCLE_PATTERNS.values()) + r")\b",
     re.I,
 )
+MARKDOWN_ENTITY = re.compile(
+    r"&(?:#[0-9]{1,7}|#[xX][0-9A-Fa-f]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});"
+)
+LINK_WHITESPACE = r"[ \t]*(?:\n[ \t]*)?"
 # Exempt only a whole, narrowly defined negative assertion, never a clause.
 NEGATED_RELEASE = re.compile(
     r"(?:nothing(?: was)?|not(?: yet)?|never|"
@@ -60,6 +65,13 @@ MAX_JSON_DEPTH = 64
 
 class AuditError(ValueError):
     pass
+
+
+def lifecycle_states(content, identifier=False):
+    # Labels reserve lifecycle fragments even inside compound identifiers.
+    boundary = "" if identifier else r"\b"
+    return {state for state, pattern in LIFECYCLE_PATTERNS.items()
+            if re.search(boundary + "(?:" + pattern + ")" + boundary, content, re.I)}
 
 
 def contained_path(root, path):
@@ -159,6 +171,13 @@ def markdown_destination(content, start):
             if re.fullmatch(r"[!-/:-@\[-`{-~]", following):
                 target.append(following)
                 position += 2
+                continue
+        if char == "&":
+            entity = MARKDOWN_ENTITY.match(content, position)
+            if entity is not None:
+                # Decode once after escape handling, without reinterpreting syntax.
+                target.append(unescape(entity[0]))
+                position = entity.end()
                 continue
         if angled:
             if char == ">":
@@ -287,19 +306,19 @@ def markdown_targets(content):
     for start, label, end in labels:
         if (prose[end:end + 1] == ":"
                 and re.fullmatch(r" {0,3}", prose[prose.rfind("\n", 0, start) + 1:start])):
-            start = end + 1 + re.match(r"[ \t]*(?:\n[ \t]*)?", prose[end + 1:]).end()
+            start = end + 1 + re.match(LINK_WHITESPACE, prose[end + 1:]).end()
             destination = markdown_destination(prose, start)
             if destination is not None:
                 references.setdefault(" ".join(label.lower().split()), destination[0])
     for _, label, end in labels:
         if prose[end:end + 1] == "(":
-            start = end + 1
-            while prose[start:start + 1] in (" ", "\t"):
-                start += 1
+            start = end + 1 + re.match(LINK_WHITESPACE, prose[end + 1:]).end()
             destination = markdown_destination(prose, start)
             if destination is not None:
                 target, end = destination
-                if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
+                if re.match(LINK_WHITESPACE
+                            + r'''(?:(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))'''
+                            + LINK_WHITESPACE + r")?\)", prose[end:]):
                     targets.add(target)
             continue
         if prose[end:end + 1] == "[":
@@ -371,6 +390,7 @@ def audit_log(log_path, evidence_path, repo_root=None):
                   "No runtime, publication, remote links, or prose-quality verification.",
                   "Surface link checks cover inline/reference README Markdown and URI autolinks, not HTML anchors.",
                   "Candidate prose is limited to check-count results and whole direct negative lifecycle statements.",
+                  "Lifecycle checks use conservative vocabulary and phrases, not semantic proof; citation labels reserve lifecycle fragments.",
               ]}
 
     def error(code, message, line=None):
@@ -499,12 +519,10 @@ def audit_log(log_path, evidence_path, repo_root=None):
                 if (receipt["kind"] == "candidate_test" and not negative_assertion
                         and CANDIDATE_RESULT.fullmatch(text) is None):
                     raise AuditError("Candidate text must be a bounded check-count result or a whole negative lifecycle statement")
-                allowed_lifecycle_words = LIFECYCLE_WORDS.get(state, (state,))
-                if (any(word.lower() not in allowed_lifecycle_words
-                        for word in RELEASE_WORDS.findall(source_id))
-                        or (not negative_assertion
-                            and any(word.lower() not in allowed_lifecycle_words
-                                    for word in RELEASE_WORDS.findall(text)))):
+                required_states = lifecycle_states(source_id, identifier=True)
+                if not negative_assertion:
+                    required_states.update(lifecycle_states(text))
+                if required_states - {state}:
                     raise AuditError("Release wording requires its own matching lifecycle receipt")
                 result["source_map"].append({
                     "source": source_path.relative_to(root).as_posix(), "sha256": digest,
