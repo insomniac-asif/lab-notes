@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import html
 import json
 import os
 import re
@@ -31,15 +32,26 @@ PROVENANCE = re.compile(
     r"Review: (pending|accepted|changes requested|rejected)\.$"
 )
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
-RELEASE_WORDS = re.compile(
-    r"\b(installed|deployed|served|shipped|release(?:d)?|published)\b", re.I
+LIFECYCLE_FORMS = {
+    "installed": ("install", "installs", "installed", "installing"),
+    "deployed": ("deploy", "deploys", "deployed", "deploying"),
+    "served": ("serve", "serves", "served", "serving"),
+    "shipped": ("ship", "ships", "shipped", "shipping",
+                "release", "releases", "released", "releasing"),
+    "published": ("publish", "publishes", "published", "publishing"),
+}
+LIFECYCLE_ALIASES = {
+    word: state for state, words in LIFECYCLE_FORMS.items() for word in words
+}
+LIFECYCLE_PATTERN = "|".join(
+    re.escape(word) for word in sorted(LIFECYCLE_ALIASES, key=len, reverse=True)
 )
-LIFECYCLE_ALIASES = {"release": "shipped", "released": "shipped"}
+RELEASE_WORDS = re.compile(rf"\b({LIFECYCLE_PATTERN})\b", re.I)
 # Exempt only a whole, narrowly defined negative assertion, never a clause.
 NEGATED_RELEASE = re.compile(
     r"(?:nothing(?: was)?|not(?: yet)?|never|"
     r"(?:it|the (?:candidate|fixture)) (?:was|is) not(?: yet)?) "
-    r"(?:installed|deployed|served|shipped|released|published)[.!]",
+    rf"(?:{LIFECYCLE_PATTERN})[.!]",
     re.I,
 )
 MAX_JSON_DEPTH = 64
@@ -147,7 +159,7 @@ def markdown_destination(content, start):
                 continue
         if angled:
             if char == ">":
-                return "".join(target), position + 1
+                return html.unescape("".join(target)), position + 1
             if char in "<\r\n":
                 return None
         else:
@@ -161,7 +173,7 @@ def markdown_destination(content, start):
         position += 1
     if angled or depth or not target:
         return None
-    return "".join(target), position
+    return html.unescape("".join(target)), position
 
 
 def markdown_label(content, start):
@@ -182,7 +194,13 @@ def markdown_label(content, start):
             if depth == 0:
                 return content[start + 1:position], position + 1
         elif char in "\r\n":
-            return None
+            next_position = position + 1
+            if char == "\r" and content[next_position:next_position + 1] == "\n":
+                next_position += 1
+            if re.match(r"[ \t]*(?:\r\n|\r|\n)", content[next_position:]):
+                return None
+            position = next_position
+            continue
         position += 1
     return None
 
@@ -208,6 +226,10 @@ def markdown_targets(content):
     paragraph = False
     definition_continuation = False
     for line in content.splitlines():
+        quote = re.match(r"^ {0,3}>[ \t]?", line)
+        while quote is not None:
+            line = line[quote.end():]
+            quote = re.match(r"^ {0,3}>[ \t]?", line)
         continuation = definition_continuation
         definition_continuation = False
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
@@ -454,10 +476,10 @@ def audit_log(log_path, evidence_path, repo_root=None):
                     raise AuditError("Claim text and citation labels must be printable ASCII without markup delimiters")
                 negative_assertion = (receipt["kind"] == "candidate_test"
                                       and NEGATED_RELEASE.fullmatch(text) is not None)
-                if (any(LIFECYCLE_ALIASES.get(word.lower(), word.lower()) != state
+                if (any(LIFECYCLE_ALIASES[word.lower()] != state
                         for word in RELEASE_WORDS.findall(source_id))
                         or (not negative_assertion
-                            and any(LIFECYCLE_ALIASES.get(word.lower(), word.lower()) != state
+                            and any(LIFECYCLE_ALIASES[word.lower()] != state
                                     for word in RELEASE_WORDS.findall(text)))):
                     raise AuditError("Release wording requires its own matching lifecycle receipt")
                 result["source_map"].append({

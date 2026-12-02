@@ -229,6 +229,16 @@ class AuditLogTests(unittest.TestCase):
         self.write_claim("We did release the candidate to users.")
         self.assert_cli_status("FAIL")
 
+    def test_candidate_cannot_claim_affirmative_lifecycle_verb_forms(self):
+        for text in (
+            "We did ship the candidate to users.",
+            "We did deploy the candidate to production.",
+            "The candidate releases to users today.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
+
     def test_candidate_cannot_claim_other_lifecycle_effects(self):
         for state in ("installed", "deployed", "served", "published"):
             with self.subTest(state=state):
@@ -711,6 +721,40 @@ class AuditLogTests(unittest.TestCase):
                                              ["latest.md"])
                         finally:
                             target.unlink()
+
+    def test_multiline_labels_and_blockquote_definitions_are_checked(self):
+        readme = self.root / "README.md"
+        target = self.root / "latest.md"
+        for content in (
+            "[latest\nnotes]\n\n[latest notes]: latest.md\n",
+            "> [latest]\n>\n> [latest]:\n>   latest.md\n",
+        ):
+            with self.subTest(content=content):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "FAIL", result)
+                self.assertIn("BROKEN_SITE_LINK",
+                              [error["code"] for error in result["errors"]])
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     ["latest.md"])
+                finally:
+                    target.unlink()
+
+    def test_markdown_character_references_in_destinations_are_decoded(self):
+        readme = self.root / "README.md"
+        target = self.root / "latest.md"
+        readme.write_text("[latest](latest&#46;md)\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "FAIL", result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+        target.write_text("Synthetic surface.\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"].get("links"), ["latest.md"])
 
     def test_multiline_reference_destinations_do_not_cross_block_boundaries(self):
         for content in (
