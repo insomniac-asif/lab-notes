@@ -261,7 +261,16 @@ def markdown_targets(content):
                     in_comment = True
                 else:
                     # Inline comments must be complete within their paragraph.
-                    tail = re.split(r"\n[ \t]*\n", "\n".join(lines[number:])[start:], maxsplit=1)[0]
+                    # Block starts can end it even without a blank line. Indents,
+                    # empty list items, and lists starting after 1 cannot do so.
+                    tail = re.split(
+                        r"\n(?:[ \t]*(?:\n|$)| {0,3}(?:"
+                        r"#{1,6}(?:[ \t]|$)|>|(?:[-+*]|1[.)])[ \t]+\S|"
+                        r"(?:=+|-+)[ \t]*$|"
+                        r"(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})$|"
+                        r"`{3,}[^`\n]*$|~{3,}))",
+                        "\n".join(lines[number:])[start:], maxsplit=1, flags=re.M,
+                    )[0]
                     inline = re.match(r"<!---?>|<!--(?:[^-]|-[^-]|--[^>])*-->", tail)
                     if inline is None:
                         visible.append(token[0])

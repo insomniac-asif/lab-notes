@@ -843,6 +843,49 @@ class AuditLogTests(unittest.TestCase):
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
 
+    def test_inline_comment_cannot_close_in_a_later_markdown_block(self):
+        for block in (
+            "# Heading\n", "---\n", "***\n", "===\n",
+            "```markdown\nexample\n```\n", "~~~\nexample\n~~~\n",
+            "> ", "- ", "1. ",
+        ):
+            with self.subTest(block=block):
+                (self.root / "README.md").write_text(
+                    "Text <!--\n" + block + "[feed](feed.xml)\n-->", encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn({"code": "BROKEN_SITE_LINK", "surface": "feed"}, [
+                    {"code": error["code"], "surface": error.get("surface")}
+                    for error in result["errors"]
+                ])
+
+    def test_links_after_paragraph_interrupted_comments_pass_with_regular_target(self):
+        (self.root / "feed.xml").write_text("Synthetic surface.\n", encoding="utf-8")
+        for block in (
+            "# Heading\n", "---\n", "***\n", "===\n",
+            "```markdown\nexample\n```\n", "~~~\nexample\n~~~\n",
+            "> ", "- ", "1. ",
+        ):
+            with self.subTest(block=block):
+                (self.root / "README.md").write_text(
+                    "Text <!--\n" + block + "[feed](feed.xml)\n-->", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+
+    def test_inline_comments_continue_across_noninterrupting_lines(self):
+        for continuation in (
+            "ordinary text", "    indented text", "#not-a-heading", "####### heading",
+            "```bad`", "2. ordered text", "+", "<span>",
+        ):
+            with self.subTest(continuation=continuation):
+                (self.root / "README.md").write_text(
+                    "Text <!--\n" + continuation + "\n[feed](feed.xml)\n-->",
+                    encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
     def test_html_comments_do_not_hide_active_surface_links(self):
         for content in (
             "<!-- closed --> [feed](feed.xml)",
