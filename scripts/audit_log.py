@@ -49,6 +49,23 @@ NEGATED_RELEASE = re.compile(
     + RELEASE_WORDS.pattern + r"[.!]",
     re.I,
 )
+# Full sentences form a closed grammar: an unrecognized predicate is an error,
+# even when the receipt repeats it. Token searches cannot classify free prose.
+LIFECYCLE_ASSERTION = re.compile(
+    r"(?:the (?:candidate|fixture|release)|it) (?:was |is )?"
+    + RELEASE_WORDS.pattern + r"[.!]",
+    re.I,
+)
+CLAIM_FORMS = {
+    "candidate": re.compile(
+        r"(?:The (?:candidate|release candidate|production simulation) "
+        r"(?:failed|passed) [0-9]+ checks(?:; [0-9]+ sends occurred)?|"
+        r"The delivery checks failed|The next check remains unknown)\."
+    ),
+    "observed": re.compile(r"The fixture was observed\."),
+    "planned": re.compile(r"Repeat the candidate checks\."),
+    "unknown": re.compile(r"The (?:remote state|next check) remains unknown\."),
+}
 MAX_JSON_DEPTH = 64
 
 
@@ -323,6 +340,7 @@ def audit_log(log_path, evidence_path, repo_root=None):
                   "Offline correspondence only; supplied receipts are not independently authenticated.",
                   "No runtime, publication, remote links, or prose-quality verification.",
                   "Surface link checks cover inline/reference README Markdown, not HTML anchors.",
+                  "Only closed claim forms are accepted; other prose needs an explicitly reviewed form.",
               ]}
 
     def error(code, message, line=None):
@@ -446,12 +464,15 @@ def audit_log(log_path, evidence_path, repo_root=None):
                 # Constrain claim prose instead of approximating a presentation renderer.
                 if any(not (" " <= char <= "~") or char in "\\`*_~$[]<>&" for char in text + source_id):
                     raise AuditError("Claim text and citation labels must be printable ASCII without markup delimiters")
-                negative_assertion = (receipt["kind"] == "candidate_test"
-                                      and NEGATED_RELEASE.fullmatch(text) is not None)
+                negative = NEGATED_RELEASE.fullmatch(text)
+                lifecycle = negative or LIFECYCLE_ASSERTION.fullmatch(text)
                 if (any(word.lastgroup != state for word in RELEASE_WORDS.finditer(source_id))
-                        or (not negative_assertion
-                            and any(word.lastgroup != state for word in RELEASE_WORDS.finditer(text)))):
+                        or (lifecycle and lifecycle.lastgroup != state
+                            and not (negative and receipt["kind"] == "candidate_test"))):
                     raise AuditError("Release wording requires its own matching lifecycle receipt")
+                form = CLAIM_FORMS.get(state)
+                if lifecycle is None and (form is None or not form.fullmatch(text)):
+                    raise AuditError("Claim text must use a closed claim form for the source proof capability")
                 result["source_map"].append({
                     "source": source_path.relative_to(root).as_posix(), "sha256": digest,
                     "fact": fact_id, "destination": log.relative_to(root).as_posix(), "line": number,

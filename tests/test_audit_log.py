@@ -285,6 +285,76 @@ class AuditLogTests(unittest.TestCase):
                 self.write_claim(text, kind=kind, status=status, state=state)
                 self.assert_cli_status("FAIL")
 
+    def test_cli_lifecycle_paraphrases_cannot_use_weaker_receipts(self):
+        for kind, status, state in (
+            ("candidate_test", "actual", "candidate"),
+            ("observation", "actual", "observed"),
+            ("plan", "staged", "planned"),
+            ("unknown_record", "unknown", "unknown"),
+        ):
+            for text in (
+                "The candidate went to production.",
+                "The release is accessible to users.",
+                "The candidate was delivered to users.",
+                "The release is offline.",
+                "The release no longer responds to requests.",
+            ):
+                with self.subTest(kind=kind, text=text):
+                    self.write_claim(text, kind=kind, status=status, state=state)
+                    result = self.assert_cli_status("FAIL")
+                    self.assertEqual(result["source_map"], [], result)
+
+    def test_unrecognized_prose_is_rejected_for_every_capability(self):
+        capabilities = (
+            ("candidate_test", "actual", "candidate"),
+            ("observation", "actual", "observed"),
+            ("plan", "staged", "planned"),
+            ("unknown_record", "unknown", "unknown"),
+        ) + tuple((kind, "actual", state) for kind, state in LIFECYCLE_KINDS)
+        for kind, status, state in capabilities:
+            for text in ("The fixture was", "An arbitrary source assertion."):
+                with self.subTest(kind=kind, text=text):
+                    self.write_claim(text, kind=kind, status=status, state=state)
+                    result = self.audit()
+                    self.assert_failure(result)
+                    self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]])
+                    self.assertEqual(result["source_map"], [], result)
+
+    def test_closed_forms_cannot_carry_extra_assertions(self):
+        for text in (
+            RESULT_TEXT + " Customers can use it.",
+            "Customers can use it. " + RESULT_TEXT,
+            "The candidate failed 2 checks; users can use it.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
+
+    def test_closed_candidate_results_keep_source_bound_variable_counts(self):
+        for outcome, count, sends in (("passed", 17, 0), ("failed", 103, 8)):
+            text = f"The candidate {outcome} {count} checks; {sends} sends occurred."
+            with self.subTest(text=text):
+                self.write_claim(text)
+                result = self.assert_cli_status("PASS")
+                self.assertEqual(result["source_map"], [{
+                    "source": "evidence/checks.json",
+                    "sha256": hashlib.sha256(self.receipt_path.read_bytes()).hexdigest(),
+                    "fact": "result", "destination": f"logs/{WORK_DATE}.md", "line": 7,
+                }])
+                self.write_log([self.row(text.replace(str(count), str(count + 1), 1))])
+                self.assert_cli_status("FAIL")
+
+    def test_closed_nonlifecycle_forms_require_their_own_capability(self):
+        for kind, status, state, text in (
+            ("unknown_record", "unknown", "unknown", RESULT_TEXT),
+            ("plan", "staged", "planned", "The fixture was observed."),
+            ("observation", "actual", "observed", "Repeat the candidate checks."),
+            ("release", "actual", "shipped", RESULT_TEXT),
+        ):
+            with self.subTest(kind=kind, text=text):
+                self.write_claim(text, kind=kind, status=status, state=state)
+                self.assert_cli_status("FAIL")
+
     def test_measured_candidate_lifecycle_alias_negatives_pass(self):
         for text in (
             "Nothing was released to users.",
@@ -321,7 +391,7 @@ class AuditLogTests(unittest.TestCase):
         ):
             for source_kind, source_state in ((kind, state), ("candidate_test", "candidate")):
                 with self.subTest(label=label, kind=source_kind):
-                    text = "The fixture was"
+                    text = f"The fixture was {state}." if source_state == state else RESULT_TEXT
                     self.write_claim(text, kind=source_kind, state=source_state)
                     self.index["sources"][label] = dict(self.index["sources"]["checks"])
                     self.write_json(self.index_path, self.index)
@@ -370,7 +440,7 @@ class AuditLogTests(unittest.TestCase):
     def test_cli_candidate_rejects_lifecycle_words_in_citation_labels(self):
         for label in [state for _, state in LIFECYCLE_KINDS] + ["_shipped_"]:
             with self.subTest(label=label):
-                text = "The candidate"
+                text = RESULT_TEXT
                 self.write_claim(text)
                 self.index["sources"][label] = dict(self.index["sources"]["checks"])
                 self.write_json(self.index_path, self.index)
@@ -380,7 +450,7 @@ class AuditLogTests(unittest.TestCase):
     def test_cli_matching_lifecycle_citation_labels_pass(self):
         for kind, state in LIFECYCLE_KINDS:
             with self.subTest(state=state):
-                text = "The fixture was"
+                text = f"The fixture was {state}."
                 self.write_claim(text, kind=kind, state=state)
                 self.index["sources"][state] = dict(self.index["sources"]["checks"])
                 self.write_json(self.index_path, self.index)
@@ -569,15 +639,15 @@ class AuditLogTests(unittest.TestCase):
         self.assert_failure()
 
     def test_staged_and_unknown_are_preserved_and_skip_release(self):
-        for kind, status, state in [
-            ("plan", "staged", "planned"),
-            ("unknown_record", "unknown", "unknown"),
+        for kind, status, state, text in [
+            ("plan", "staged", "planned", "Repeat the candidate checks."),
+            ("unknown_record", "unknown", "unknown", "The remote state remains unknown."),
         ]:
             with self.subTest(status=status):
                 self.receipt["kind"] = kind
-                self.receipt["facts"]["result"].update(status=status, state=state)
+                self.receipt["facts"]["result"].update(status=status, state=state, text=text)
                 self.write_receipt()
-                self.write_log([self.row(status=status.upper(), state=state)])
+                self.write_log([self.row(text, status=status.upper(), state=state)])
                 result = self.audit()
                 self.assertEqual(result["status"], "SKIP", result)
                 self.assertEqual(result["errors"], [], result)
