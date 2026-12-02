@@ -34,8 +34,10 @@ PROVENANCE = re.compile(
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
 LIFECYCLE_PATTERNS = {
     "installed": r"install(?:s|ed|ing|ations?)?|set(?:s|ting)?[ -]*up",
-    "deployed": r"deploy(?:s|ed|ing|ments?)?|roll(?:s|ed|ing)?[ -]*outs?|production",
-    "served": r"serv(?:e[ds]?|ing)|live|access(?:es|ed|ing|ib(?:le|ility))?|availab(?:le|ility)",
+    "deployed": r"deploy(?:s|ed|ing|ments?)?|roll(?:s|ed|ing)?[ -]*outs?|prod(?:uction)?",
+    "served": (r"serv(?:e[ds]?|ing)|live|online|operational|"
+               r"access(?:es|ed|ing|ib(?:le|ility))?|availab(?:le|ility)|"
+               r"(?:users?|customers?|clients?) +can +use"),
     "shipped": r"ship(?:s|ped|ping)?|releas(?:e[ds]?|ing)|launch(?:es|ed|ing)?",
     "published": r"publish(?:es|ed|ing)?|public(?:ations?|ly)?",
 }
@@ -199,7 +201,7 @@ def markdown_destination(content, start):
 
 
 def markdown_label(content, start):
-    """Read a bracketed label without treating escaped brackets as delimiters."""
+    """Read a bracketed label across nonblank lines, honoring escaped brackets."""
     if content[start:start + 1] != "[":
         return None
     position = start + 1
@@ -214,9 +216,10 @@ def markdown_label(content, start):
         elif char == "]":
             depth -= 1
             if depth == 0:
-                return content[start + 1:position], position + 1
-        elif char in "\r\n":
-            return None
+                label = content[start + 1:position]
+                if re.search(r"\n[ \t]*\n", label):
+                    return None
+                return label, position + 1
         position += 1
     return None
 
@@ -235,6 +238,24 @@ def markdown_labels(content):
             position += 1
 
 
+def markdown_code_end(lines, number, start, delimiter):
+    """Find an equal-length closing backtick run before a paragraph boundary."""
+    closing = re.compile(r"(?<!`)" + delimiter + r"(?!`)")
+    for current in range(number, len(lines)):
+        line = lines[current]
+        if current != number and (
+            not line.strip()
+            or re.match(r"^ {0,3}(?:`{3,}|~{3,}|#{1,6}(?:\s|$)|>|<!--|(?:[-+*]|1[.)])\s)", line)
+            or re.fullmatch(r" {0,3}(?:=+|-+|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|"
+                            r"(?:-[ \t]*){3,})[ \t]*", line)
+        ):
+            return None
+        match = closing.search(line, start if current == number else 0)
+        if match is not None:
+            return current, match.end()
+    return None
+
+
 def markdown_targets(content):
     """Read inline/reference links and URI autolinks outside code and comments."""
     prose = []
@@ -242,8 +263,13 @@ def markdown_targets(content):
     paragraph = False
     reference_pending = False
     in_comment = False
-    for line in content.splitlines():
-        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+    code_end = None
+    code_prefix = []
+    lines = content.splitlines()
+    for number, line in enumerate(lines):
+        if code_end is not None and number < code_end[0]:
+            continue
+        marker = None if code_end is not None else re.match(r"^ {0,3}(`{3,}|~{3,})", line)
         if fence is not None:
             if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
                     and not line[marker.end():].strip()):
@@ -253,12 +279,19 @@ def markdown_targets(content):
         if marker and not in_comment:
             fence = marker[1]
             reference_pending = False
+            prose.append("")
             continue
-        if (not in_comment and line.expandtabs(4).startswith("    ")
+        if (code_end is None and not in_comment and line.expandtabs(4).startswith("    ")
                 and not paragraph and not reference_pending):
+            prose.append("")
             continue
         visible = []
         position = 0
+        if code_end is not None:
+            visible = code_prefix
+            position = code_end[1]
+            code_end = None
+            code_prefix = []
         while position < len(line):
             if in_comment:
                 end = line.find("-->", position)
@@ -268,7 +301,7 @@ def markdown_targets(content):
                 position = end + 3
                 continue
             # Code spans open and close with whole backtick runs of equal length.
-            token = re.search(r"\\.|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|<!--", line[position:])
+            token = re.search(r"\\.|(?<!`)(`+)(?!`)|<!--", line[position:])
             if token is None:
                 visible.append(line[position:])
                 break
@@ -277,7 +310,21 @@ def markdown_targets(content):
                 in_comment = True
             elif token[0].startswith("\\"):
                 visible.append(token[0])
+            else:
+                end = markdown_code_end(lines, number, position + token.end(), token[1])
+                if end is None:
+                    visible.append(token[0])
+                else:
+                    # Keep code in its paragraph without exposing Markdown tokens.
+                    visible.append("\0")
+                    if end[0] == number:
+                        position = end[1]
+                        continue
+                    code_end, code_prefix = end, visible
+                    break
             position += token.end()
+        if code_end is not None:
+            continue
         line = "".join(visible)
         if not line.strip():
             prose.append("")

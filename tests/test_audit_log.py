@@ -531,6 +531,41 @@ class AuditLogTests(unittest.TestCase):
                             self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]])
                             self.assertEqual(result["source_map"], [])
 
+    def test_online_prod_use_and_operational_need_matching_receipts(self):
+        for expected_kind, expected_state, text in (
+            ("served_readback", "served", "The service is online."),
+            ("deployment", "deployed", "The build went to prod."),
+            ("served_readback", "served", "Customers can use the service."),
+            ("served_readback", "served", "The application became operational."),
+        ):
+            for wording in (text, text.upper()):
+                for kind, state in (("observation", "observed"),) + LIFECYCLE_KINDS:
+                    with self.subTest(text=wording, kind=kind):
+                        self.write_claim(wording, kind=kind, state=state)
+                        result = self.audit()
+                        if kind == expected_kind:
+                            self.assertEqual(result["status"], "PASS", result)
+                            self.assertEqual(result["errors"], [], result)
+                            self.assertEqual(result["source_map"], [{
+                                "source": "evidence/checks.json",
+                                "sha256": self.index["sources"]["checks"]["sha256"],
+                                "fact": "result", "destination": f"logs/{WORK_DATE}.md",
+                                "line": 7,
+                            }])
+                        else:
+                            self.assert_failure(result)
+                            self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]])
+                            self.assertEqual(result["source_map"], [])
+
+    def test_neutral_observations_are_not_lifecycle_claims(self):
+        for text in ("The prototype is productive.", "The customer use case was recorded.",
+                     "The offline fixture was inspected."):
+            with self.subTest(text=text):
+                self.write_claim(text, kind="observation", state="observed")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(len(result["source_map"]), 1)
+
     def test_lifecycle_synonyms_pass_only_with_matching_receipts(self):
         for kind, state, text in (
             ("installation", "installed", "Installation completed."),
@@ -951,6 +986,41 @@ class AuditLogTests(unittest.TestCase):
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
 
+    def test_multiline_surface_labels_are_checked(self):
+        for content in (
+            "[feed\nsurface](feed.xml)",
+            "[Read\n[feed] now](feed.xml)",
+            "[feed\nsurface][target]\n\n[target]: feed.xml",
+            "[feed surface][target\nlabel]\n\n[target label]: feed.xml",
+            "[feed\nsurface][]\n\n[feed surface]: feed.xml",
+            "[feed\nsurface]\n\n[feed surface]: feed.xml",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                target = self.root / "feed.xml"
+                target.write_text("Synthetic feed.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+                finally:
+                    target.unlink()
+
+    def test_surface_labels_cannot_cross_blank_lines_or_code_blocks(self):
+        for content in (
+            "[feed\n\nsurface](feed.xml)",
+            "[feed\n \t\nsurface](feed.xml)",
+            "[feed\n```markdown\nexample\n```\nsurface](feed.xml)",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
     def test_missing_reference_style_surface_targets_fail(self):
         for style, content in (
             ("full", "[Read latest][destination]\n\n[destination]: latest.md\n"),
@@ -1039,6 +1109,41 @@ class AuditLogTests(unittest.TestCase):
                 self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
                 self.assertEqual(result["site_surfaces"]["archive"]["status"], "NOT_PRESENT")
 
+    def test_multiline_code_comments_do_not_hide_following_surface_links(self):
+        for content in (
+            "`literal\ncontinued <!-- token\nend`\n[feed](feed.xml)",
+            "Text ``literal\ncontinued ` <!-- token\nend`` [feed](feed.xml)",
+            "Text `literal <!-- token\nend`\n[feed](feed.xml)",
+            "Example: `literal\n*_-\ncontinued <!-- token\nend`\n[feed](feed.xml)",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                target = self.root / "feed.xml"
+                target.write_text("Synthetic feed.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+                finally:
+                    target.unlink()
+
+    def test_multiline_code_surface_examples_and_real_comments_are_ignored(self):
+        for content in (
+            "Example: `literal\n[feed](feed.xml)\nend`",
+            "Example: ``literal\n` [feed](feed.xml)\nend``",
+            "Example: `literal\nend` <!-- [feed](feed.xml) -->",
+            "Example: `literal\nend` <!--\n[feed](feed.xml)\n-->",
+            "Example: `unclosed <!--\n[feed](feed.xml)\n-->",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
     def test_missing_surface_targets_with_nested_or_escaped_labels_fail(self):
         for content in (
             "[Read [latest] now](latest.md)",
@@ -1101,6 +1206,9 @@ class AuditLogTests(unittest.TestCase):
             "Example: ``` [feed](feed.xml) ``",
             "Example: `` [feed][target] ```\n\n[target]: feed.xml",
             "Example: `` <https://example.invalid/feed.xml> ``` [feed](feed.xml)",
+            "Example: `literal\n\n[feed](feed.xml)\nend`",
+            "Example: `literal\n```markdown\nexample\n```\n[feed](feed.xml)\nend`",
+            "Example: `literal\n# Heading\n[feed](feed.xml)\nend`",
         ):
             with self.subTest(content=content):
                 (self.root / "README.md").write_text(content, encoding="utf-8")
