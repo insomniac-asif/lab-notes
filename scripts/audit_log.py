@@ -31,7 +31,17 @@ PROVENANCE = re.compile(
     r"Review: (pending|accepted|changes requested|rejected)\.$"
 )
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
-RELEASE_WORDS = re.compile(r"\b(installed|deployed|served|shipped|released|published)\b", re.I)
+RELEASE_WORDS = re.compile(
+    r"\b(installed|installation|deployed|deployment|rollout|served|live|"
+    r"shipped|released|release|published|publication)\b", re.I
+)
+LIFECYCLE_WORDS = {
+    "installed": ("installed", "installation"),
+    "deployed": ("deployed", "deployment", "rollout"),
+    "served": ("served", "live"),
+    "shipped": ("shipped", "released", "release"),
+    "published": ("published", "publication"),
+}
 # Exempt only a whole, narrowly defined negative assertion, never a clause.
 NEGATED_RELEASE = re.compile(
     r"(?:nothing(?: was)?|not(?: yet)?|never|"
@@ -243,7 +253,8 @@ def markdown_targets(content):
                 in_comment = False
                 position = end + 3
                 continue
-            token = re.search(r"\\.|(`+).*?\1|<!--", line[position:])
+            # Code spans open and close with whole backtick runs of equal length.
+            token = re.search(r"\\.|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|<!--", line[position:])
             if token is None:
                 visible.append(line[position:])
                 break
@@ -493,7 +504,7 @@ def audit_log(log_path, evidence_path, repo_root=None):
                 if (receipt["kind"] == "candidate_test" and not negative_assertion
                         and CANDIDATE_RESULT.fullmatch(text) is None):
                     raise AuditError("Candidate text must be a bounded check-count result or a whole negative lifecycle statement")
-                allowed_lifecycle_words = (state, "released") if state == "shipped" else (state,)
+                allowed_lifecycle_words = LIFECYCLE_WORDS.get(state, (state,))
                 if (any(word.lower() not in allowed_lifecycle_words
                         for word in RELEASE_WORDS.findall(source_id))
                         or (not negative_assertion

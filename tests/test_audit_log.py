@@ -373,6 +373,52 @@ class AuditLogTests(unittest.TestCase):
                 self.write_claim(text, kind=kind, status=status, state=state)
                 self.assert_cli_status("SKIP")
 
+    def test_unmeasured_lifecycle_synonyms_cannot_contribute_to_pass(self):
+        for kind, status, state in (
+            ("plan", "staged", "planned"),
+            ("unknown_record", "unknown", "unknown"),
+        ):
+            for text in (
+                "The production rollout succeeded.", "The service is live.",
+                "Installation completed.", "Deployment to production succeeded.",
+                "The release reached users.", "Publication is complete.",
+                "The service is LIVE.",
+                "Repeat the candidate checks; the production rollout succeeded.",
+            ):
+                with self.subTest(kind=kind, text=text):
+                    path = self.root / "evidence" / "unmeasured.json"
+                    self.write_json(path, {
+                        "work_date": WORK_DATE,
+                        "kind": kind,
+                        "facts": {"result": {"status": status, "state": state, "text": text}},
+                    })
+                    self.index["sources"]["unmeasured"] = {
+                        "path": "evidence/unmeasured.json",
+                        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                    }
+                    self.write_json(self.index_path, self.index)
+                    self.write_log([self.row(), self.row(text, status.upper(), state,
+                                                        source="unmeasured")])
+                    result = self.assert_cli_status("FAIL")
+                    self.assertEqual([entry["source"] for entry in result["source_map"]],
+                                     ["evidence/checks.json"])
+
+    def test_lifecycle_synonyms_pass_only_with_matching_receipts(self):
+        for kind, state, text in (
+            ("installation", "installed", "Installation completed."),
+            ("deployment", "deployed", "Deployment to production succeeded."),
+            ("deployment", "deployed", "The production rollout succeeded."),
+            ("served_readback", "served", "The service is live."),
+            ("release", "shipped", "The release reached users."),
+            ("publication", "published", "Publication is complete."),
+        ):
+            with self.subTest(kind=kind, text=text):
+                self.write_claim(text, kind=kind, state=state)
+                result = self.assert_cli_status("PASS")
+                self.assertEqual(len(result["source_map"]), 1)
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
+
     def test_cli_nonplain_unicode_claims_fail(self):
         for text in (
             "The candidate was ins\u115ftalled.",
@@ -807,6 +853,9 @@ class AuditLogTests(unittest.TestCase):
     def test_code_only_surface_link_examples_are_ignored(self):
         for style, content in (
             ("inline", "Example: `[latest](latest.md)`\n"),
+            ("double_backticks", "Example: ``[latest](latest.md)``\n"),
+            ("longer_inner_run", "Example: `` ``` [latest](latest.md) ``\n"),
+            ("shorter_inner_run", "Example: ``` `` [latest](latest.md) ```\n"),
             ("fenced", "```markdown\n[latest](latest.md)\n```\n"),
             ("reference", "~~~markdown\n[latest]\n\n[latest]: latest.md\n~~~\n"),
             ("indented", "    [latest](latest.md)\n"),
@@ -822,6 +871,35 @@ class AuditLogTests(unittest.TestCase):
                 result = self.audit()
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_mismatched_backticks_do_not_hide_missing_surface_links(self):
+        for content in (
+            "`` [feed](feed.xml) ```",
+            "Example: ` [feed](feed.xml) ``",
+            "Example: `` [feed](feed.xml) `",
+            "Example: ``` [feed](feed.xml) ``",
+            "Example: `` [feed][target] ```\n\n[target]: feed.xml",
+            "Example: `` <https://example.invalid/feed.xml> ``` [feed](feed.xml)",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+                self.assertEqual(result["site_surfaces"]["feed"]["ownership"], "UNKNOWN")
+
+    def test_surface_links_between_mismatched_backticks_pass_when_target_exists(self):
+        (self.root / "feed.xml").write_text("Synthetic surface.\n", encoding="utf-8")
+        for content in (
+            "`` [feed](feed.xml) ```",
+            "Example: ``` [feed](feed.xml) ``",
+            "Example: `` [feed][target] ```\n\n[target]: feed.xml",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
 
     def test_indented_paragraph_continuation_is_not_a_code_block(self):
         for paragraph in ("Read the latest work at", "===", "--"):
