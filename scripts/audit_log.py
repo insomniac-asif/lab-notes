@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import html
 import json
 import os
 import re
@@ -40,6 +41,9 @@ NEGATED_RELEASE = re.compile(
     re.I,
 )
 MAX_JSON_DEPTH = 64
+HTML_CHARACTER_REFERENCE = re.compile(
+    r"&(?:#[xX][0-9A-Fa-f]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,31});"
+)
 
 
 class AuditError(ValueError):
@@ -144,7 +148,7 @@ def markdown_destination(content, start):
                 continue
         if angled:
             if char == ">":
-                return "".join(target), position + 1
+                return html_character_references("".join(target)), position + 1
             if char in "<\r\n":
                 return None
         else:
@@ -158,11 +162,16 @@ def markdown_destination(content, start):
         position += 1
     if angled or depth or not target:
         return None
-    return "".join(target), position
+    return html_character_references("".join(target)), position
+
+
+def html_character_references(value):
+    """Decode the semicolon-terminated character references CommonMark accepts."""
+    return HTML_CHARACTER_REFERENCE.sub(lambda match: html.unescape(match[0]), value)
 
 
 def markdown_label(content, start):
-    """Read a bracketed label without treating escaped brackets as delimiters."""
+    """Read a bracketed label, including line endings but not blank lines."""
     if content[start:start + 1] != "[":
         return None
     position = start + 1
@@ -178,7 +187,8 @@ def markdown_label(content, start):
             depth -= 1
             if depth == 0:
                 return content[start + 1:position], position + 1
-        elif char in "\r\n":
+        elif char in "\r\n" and re.match(
+                r"(?:\r\n?|\n)[ \t]*(?:\r\n?|\n|$)", content[position:]):
             return None
         position += 1
     return None
@@ -198,18 +208,57 @@ def markdown_labels(content):
             position += 1
 
 
-def markdown_definition_prefix(prefix):
-    """Accept up to three spaces after CommonMark quote/list containers."""
-    remainder = prefix
-    while remainder:
+def markdown_container_prefix(prefix):
+    """Return the consumed CommonMark container prefix and quote depth."""
+    position = 0
+    quote_depth = 0
+    while position < len(prefix):
+        remainder = prefix[position:]
         marker = re.match(r" {0,3}>[ \t]?", remainder)
+        if marker is not None:
+            quote_depth += 1
         if marker is None:
             marker = re.match(
                 r" {0,3}(?:[*+-]|\d{1,9}[.)])[ \t]{1,4}", remainder)
         if marker is None:
             break
-        remainder = remainder[marker.end():]
-    return re.fullmatch(r" {0,3}", remainder) is not None
+        position += marker.end()
+    return position, quote_depth
+
+
+def markdown_definition_prefix(prefix):
+    """Accept up to three spaces after CommonMark quote/list containers."""
+    position, _ = markdown_container_prefix(prefix)
+    return re.fullmatch(r" {0,3}", prefix[position:]) is not None
+
+
+def markdown_fence(line):
+    """Find a fenced-code marker at the start of CommonMark container content."""
+    return next(
+        (marker for marker in re.finditer(r"(`{3,}|~{3,})", line)
+         if markdown_definition_prefix(line[:marker.start()])),
+        None,
+    )
+
+
+def markdown_list_item(line):
+    """Return a list marker's indentation and logical content."""
+    marker = re.match(
+        r"^( {0,3})(?:[*+-]|\d{1,9}[.)])( {1,4})(.*)$", line)
+    if marker is None:
+        return None
+    return len(marker[1]), marker.start(3), marker[3]
+
+
+def markdown_blockquote_prefix(line, depth):
+    """Consume exactly the quote containers inherited by a continuation line."""
+    position = 0
+    for _ in range(depth):
+        marker = re.match(r" {0,3}>[ \t]?", line[position:])
+        if marker is None:
+            return None
+        position += marker.end()
+    return position
 
 
 def markdown_targets(content):
@@ -218,10 +267,28 @@ def markdown_targets(content):
     fence = None
     paragraph = False
     definition_continuation = False
-    for line in content.splitlines():
+    list_indents = []
+    for raw_line in content.splitlines():
         continuation = definition_continuation
         definition_continuation = False
-        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        line = raw_line.expandtabs(4)
+        thematic_break = re.fullmatch(
+            r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
+        item = markdown_list_item(line) if line.strip() and not thematic_break else None
+        if item is not None:
+            marker_indent, content_indent, item_content = item
+            while list_indents and marker_indent < list_indents[-1]:
+                list_indents.pop()
+            list_indents.append(content_indent)
+            if not continuation:
+                line = item_content
+        elif line.strip():
+            indentation = len(line) - len(line.lstrip(" "))
+            while list_indents and indentation < list_indents[-1]:
+                list_indents.pop()
+            if list_indents:
+                line = line[list_indents[-1]:]
+        marker = markdown_fence(line)
         if fence is not None:
             if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
                     and not line[marker.end():].strip()):
@@ -267,11 +334,22 @@ def markdown_targets(content):
         if (prose[end:end + 1] == ":"
                 and markdown_definition_prefix(
                     prose[prose.rfind("\n", 0, start) + 1:start])):
+            prefix = prose[prose.rfind("\n", 0, start) + 1:start]
             start = end + 1
             while prose[start:start + 1] in (" ", "\t"):
                 start += 1
             if prose[start:start + 1] == "\n":
                 start += 1
+                line_end = prose.find("\n", start)
+                if line_end == -1:
+                    line_end = len(prose)
+                _, quote_depth = markdown_container_prefix(prefix)
+                if quote_depth:
+                    quote_end = markdown_blockquote_prefix(
+                        prose[start:line_end], quote_depth)
+                    if quote_end is None:
+                        continue
+                    start += quote_end
                 while prose[start:start + 1] in (" ", "\t"):
                     start += 1
             destination = markdown_destination(prose, start)

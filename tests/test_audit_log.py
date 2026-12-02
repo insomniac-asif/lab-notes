@@ -667,6 +667,35 @@ class AuditLogTests(unittest.TestCase):
                 self.assertIn("BROKEN_SITE_LINK",
                               [error["code"] for error in result["errors"]])
 
+    def test_missing_multiline_reference_definition_inside_blockquote_fails(self):
+        (self.root / "README.md").write_text(
+            "[latest]\n\n> [latest]:\n>   latest.md\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_container_fence_cannot_shadow_real_reference_definition(self):
+        (self.root / "README.md").write_text(
+            "> ```markdown\n"
+            "> [latest]: https://example.invalid/latest/\n"
+            "> ```\n\n"
+            "[latest]\n\n"
+            "[latest]: latest.md\n",
+            encoding="utf-8",
+        )
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_missing_nested_list_reference_definition_fails(self):
+        (self.root / "README.md").write_text(
+            "- outer\n  - inner\n\n    [latest]: latest.md\n\n[latest]\n",
+            encoding="utf-8",
+        )
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
     def test_missing_multiline_reference_surface_destination_fails(self):
         (self.root / "README.md").write_text(
             "[latest]\n\n[latest]:\n  latest.md\n", encoding="utf-8")
@@ -736,6 +765,20 @@ class AuditLogTests(unittest.TestCase):
                 result = self.audit()
                 self.assert_failure(result)
                 self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_html_character_reference_in_surface_destination_is_decoded(self):
+        (self.root / "README.md").write_text(
+            "[latest](lat&#101;st.md)\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_missing_surface_target_with_multiline_reference_label_fails(self):
+        (self.root / "README.md").write_text(
+            "[read\nlatest]\n\n[read latest]: latest.md\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
 
     def test_nested_and_escaped_surface_labels_pass_when_target_exists(self):
         (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
