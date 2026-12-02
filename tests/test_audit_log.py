@@ -225,6 +225,10 @@ class AuditLogTests(unittest.TestCase):
         self.write_log([self.row(text)])
         self.assert_failure()
 
+    def test_candidate_cannot_claim_release_even_if_receipt_repeats_wording(self):
+        self.write_claim("We did release the candidate to users.")
+        self.assert_cli_status("FAIL")
+
     def test_candidate_cannot_claim_other_lifecycle_effects(self):
         for state in ("installed", "deployed", "served", "published"):
             with self.subTest(state=state):
@@ -256,6 +260,13 @@ class AuditLogTests(unittest.TestCase):
         for kind, state in LIFECYCLE_KINDS:
             with self.subTest(state=state):
                 self.write_claim(f"The fixture was {state}.", kind=kind, state=state)
+                self.assert_cli_status("PASS")
+
+    def test_cli_release_receipts_accept_direct_release_wording(self):
+        for text in ("The candidate was released.",
+                     "We did release the candidate to users."):
+            with self.subTest(text=text):
+                self.write_claim(text, kind="release", state="shipped")
                 self.assert_cli_status("PASS")
 
     def test_cli_candidate_rejects_lifecycle_words_in_citation_labels(self):
@@ -312,6 +323,12 @@ class AuditLogTests(unittest.TestCase):
         for _, state in LIFECYCLE_KINDS:
             with self.subTest(state=state):
                 self.write_claim(f"Nothing {state}.")
+                self.assert_cli_status("PASS")
+
+    def test_cli_measured_candidate_negative_released_controls_pass(self):
+        for text in ("Nothing was released.", "The candidate was not released."):
+            with self.subTest(text=text):
+                self.write_claim(text)
                 self.assert_cli_status("PASS")
 
     def test_cli_neutral_staged_and_unknown_controls_skip(self):

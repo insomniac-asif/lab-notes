@@ -32,13 +32,14 @@ PROVENANCE = re.compile(
 )
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
 RELEASE_WORDS = re.compile(
-    r"\b(installed|deployed|served|shipped|released|published)\b", re.I
+    r"\b(installed|deployed|served|shipped|release(?:d)?|published)\b", re.I
 )
+LIFECYCLE_ALIASES = {"release": "shipped", "released": "shipped"}
 # Exempt only a whole, narrowly defined negative assertion, never a clause.
 NEGATED_RELEASE = re.compile(
     r"(?:nothing(?: was)?|not(?: yet)?|never|"
     r"(?:it|the (?:candidate|fixture)) (?:was|is) not(?: yet)?) "
-    r"(?:installed|deployed|served|shipped|published)[.!]",
+    r"(?:installed|deployed|served|shipped|released|published)[.!]",
     re.I,
 )
 MAX_JSON_DEPTH = 64
@@ -453,9 +454,11 @@ def audit_log(log_path, evidence_path, repo_root=None):
                     raise AuditError("Claim text and citation labels must be printable ASCII without markup delimiters")
                 negative_assertion = (receipt["kind"] == "candidate_test"
                                       and NEGATED_RELEASE.fullmatch(text) is not None)
-                if (any(word.lower() != state for word in RELEASE_WORDS.findall(source_id))
+                if (any(LIFECYCLE_ALIASES.get(word.lower(), word.lower()) != state
+                        for word in RELEASE_WORDS.findall(source_id))
                         or (not negative_assertion
-                            and any(word.lower() != state for word in RELEASE_WORDS.findall(text)))):
+                            and any(LIFECYCLE_ALIASES.get(word.lower(), word.lower()) != state
+                                    for word in RELEASE_WORDS.findall(text)))):
                     raise AuditError("Release wording requires its own matching lifecycle receipt")
                 result["source_map"].append({
                     "source": source_path.relative_to(root).as_posix(), "sha256": digest,
