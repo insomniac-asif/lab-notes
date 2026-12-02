@@ -261,10 +261,25 @@ def markdown_blockquote_prefix(line, depth):
     return position
 
 
+def markdown_blockquote_content(line):
+    """Remove leading quote containers so nested blocks keep their indentation."""
+    position = 0
+    depth = 0
+    while True:
+        marker = re.match(r" {0,3}>[ \t]?", line[position:])
+        if marker is None:
+            break
+        position += marker.end()
+        depth += 1
+    return line[position:], depth
+
+
 def markdown_targets(content):
     """Read inline/reference links outside fenced, indented, and inline code."""
     prose = []
     fence = None
+    fence_quote_depth = 0
+    fence_list_indent = 0
     paragraph = False
     definition_continuation = False
     list_indents = []
@@ -272,22 +287,33 @@ def markdown_targets(content):
         continuation = definition_continuation
         definition_continuation = False
         line = raw_line.expandtabs(4)
+        line, quote_depth = markdown_blockquote_content(line)
+        while list_indents and list_indents[-1][1] > quote_depth:
+            list_indents.pop()
+        indentation = len(line) - len(line.lstrip(" "))
+        if (fence is not None and line.strip()
+                and (quote_depth < fence_quote_depth
+                     or indentation < fence_list_indent)):
+            fence = None
+            paragraph = False
         thematic_break = re.fullmatch(
             r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
         item = markdown_list_item(line) if line.strip() and not thematic_break else None
         if item is not None:
             marker_indent, content_indent, item_content = item
-            while list_indents and marker_indent < list_indents[-1]:
+            while (list_indents and list_indents[-1][1] == quote_depth
+                   and marker_indent < list_indents[-1][0]):
                 list_indents.pop()
-            list_indents.append(content_indent)
+            list_indents.append((content_indent, quote_depth))
             if not continuation:
                 line = item_content
         elif line.strip():
             indentation = len(line) - len(line.lstrip(" "))
-            while list_indents and indentation < list_indents[-1]:
+            while (list_indents and list_indents[-1][1] == quote_depth
+                   and indentation < list_indents[-1][0]):
                 list_indents.pop()
-            if list_indents:
-                line = line[list_indents[-1]:]
+            if list_indents and list_indents[-1][1] == quote_depth:
+                line = line[list_indents[-1][0]:]
         marker = markdown_fence(line)
         if fence is not None:
             if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
@@ -298,6 +324,12 @@ def markdown_targets(content):
         if marker:
             prose.append("")
             fence = marker[1]
+            fence_quote_depth = quote_depth
+            fence_list_indent = (
+                list_indents[-1][0]
+                if list_indents and list_indents[-1][1] == quote_depth
+                else 0
+            )
             continue
         if not line.strip():
             prose.append("")

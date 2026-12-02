@@ -687,9 +687,34 @@ class AuditLogTests(unittest.TestCase):
         self.assert_failure(result)
         self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
 
+    def test_unclosed_container_fence_cannot_shadow_later_surface_link(self):
+        for container, content in (
+            ("blockquote", "> ```\n> example\n\n[latest](latest.md)\n"),
+            ("list", "- ```\n  example\n\n[latest](latest.md)\n"),
+        ):
+            with self.subTest(container=container):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK",
+                              [error["code"] for error in result["errors"]])
+
     def test_missing_nested_list_reference_definition_fails(self):
         (self.root / "README.md").write_text(
             "- outer\n  - inner\n\n    [latest]: latest.md\n\n[latest]\n",
+            encoding="utf-8",
+        )
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_missing_reference_definition_in_quoted_nested_list_fails(self):
+        (self.root / "README.md").write_text(
+            "[latest]\n\n"
+            "> - outer\n"
+            ">   - inner\n"
+            ">\n"
+            ">     [latest]: latest.md\n",
             encoding="utf-8",
         )
         result = self.audit()
@@ -815,6 +840,13 @@ class AuditLogTests(unittest.TestCase):
                 result = self.audit()
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_indented_code_inside_blockquote_is_ignored(self):
+        (self.root / "README.md").write_text(
+            ">     [latest](latest.md)\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
 
     def test_indented_paragraph_continuation_is_not_a_code_block(self):
         for paragraph in ("Read the latest work at", "===", "--"):
