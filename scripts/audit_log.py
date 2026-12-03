@@ -33,15 +33,18 @@ PROVENANCE = re.compile(
 )
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
 LIFECYCLE_FORMS = {
-    "installed": ("install", "installs", "installed", "installing"),
+    "installed": ("install", "installs", "installed", "installing",
+                  "installation", "installations"),
     "deployed": ("deploy", "deploys", "deployed", "deploying",
-                 "redeploy", "redeploys", "redeployed", "redeploying"),
+                 "deployment", "deployments", "redeploy", "redeploys",
+                 "redeployed", "redeploying", "redeployment", "redeployments"),
     "served": ("serve", "serves", "served", "serving", "live"),
     "shipped": ("ship", "ships", "shipped", "shipping",
                 "release", "releases", "released", "releasing",
                 "launch", "launches", "launched", "launching"),
     "published": ("publish", "publishes", "published", "publishing",
-                  "republish", "republishes", "republished", "republishing"),
+                  "publication", "publications", "republish", "republishes",
+                  "republished", "republishing"),
 }
 LIFECYCLE_ALIASES = {
     word: state for state, words in LIFECYCLE_FORMS.items() for word in words
@@ -228,6 +231,9 @@ def markdown_without_code_spans(content):
     visible = list(content)
     position = 0
     while position < len(content):
+        if content[position] == "\\":
+            position += 2
+            continue
         if content[position] != "`":
             position += 1
             continue
@@ -301,7 +307,7 @@ def markdown_reference_target(content, label, end, references):
         label = reference[0] or label
     elif content[end:end + 1] == ":":
         return None
-    return references.get(" ".join(label.lower().split()))
+    return references.get(" ".join(label.casefold().split()))
 
 
 def markdown_targets(content):
@@ -310,11 +316,45 @@ def markdown_targets(content):
     fence = None
     paragraph = False
     definition_continuation = False
+    list_indents = []
     for line in content.splitlines():
         quote = re.match(r"^ {0,3}>[ \t]?", line)
         while quote is not None:
             line = line[quote.end():]
             quote = re.match(r"^ {0,3}>[ \t]?", line)
+        if line.strip():
+            text = line.lstrip(" \t")
+            indentation = len(line[:len(line) - len(text)].expandtabs(4))
+            sibling_delimiter = None
+            if fence is None:
+                while list_indents and indentation < list_indents[-1][0]:
+                    _, sibling_delimiter = list_indents.pop()
+            container_indent = list_indents[-1][0] if list_indents else 0
+            if indentation >= container_indent:
+                line = " " * (indentation - container_indent) + text
+            # Strip only established list containers, retaining four extra
+            # columns as code indentation rather than widening definition syntax.
+            interrupting = paragraph
+            while fence is None:
+                if re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,})", line):
+                    break
+                item = re.match(r"^ {0,3}([-+*]|\d{1,9}[.)])([ \t]+)(?=\S)", line)
+                if item is None:
+                    break
+                # Only an ordered marker numbered 1 may interrupt a paragraph;
+                # other numbers can continue an existing list with that delimiter.
+                marker = item[1]
+                if (interrupting and marker[0].isdigit() and marker[:-1] != "1"
+                        and sibling_delimiter != marker[-1]):
+                    break
+                width = len((" " * container_indent + line[:item.end()]).expandtabs(4))
+                padding = width - container_indent - item.start(2)
+                extra = padding - 1 if padding > 4 else 0
+                container_indent = width - extra
+                list_indents.append((container_indent, marker[-1]))
+                line = " " * extra + line[item.end():]
+                interrupting = False
+                sibling_delimiter = None
         continuation = definition_continuation
         definition_continuation = False
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
@@ -367,7 +407,7 @@ def markdown_targets(content):
                     start += 1
             destination = markdown_destination(prose, start)
             if destination is not None and markdown_definition_tail(prose, destination[1]):
-                references.setdefault(" ".join(label.lower().split()), destination[0])
+                references.setdefault(" ".join(label.casefold().split()), destination[0])
                 definition_end = prose.find("\n", destination[1])
                 if definition_end < 0:
                     definition_end = len(prose)

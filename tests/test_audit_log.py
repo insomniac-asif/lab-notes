@@ -264,6 +264,24 @@ class AuditLogTests(unittest.TestCase):
                 self.write_claim(text, kind=kind, state=state)
                 self.assert_cli_status("PASS")
 
+    def test_cli_lifecycle_nouns_require_matching_receipts(self):
+        for kind, state, noun in (
+            ("installation", "installed", "installation"),
+            ("installation", "installed", "installations"),
+            ("deployment", "deployed", "deployment"),
+            ("deployment", "deployed", "deployments"),
+            ("deployment", "deployed", "redeployment"),
+            ("deployment", "deployed", "redeployments"),
+            ("publication", "published", "publication"),
+            ("publication", "published", "publications"),
+        ):
+            with self.subTest(noun=noun):
+                text = f"The production {noun} completed."
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
+                self.write_claim(text, kind=kind, state=state)
+                self.assert_cli_status("PASS")
+
     def test_cli_candidate_rejects_obscured_lifecycle_words(self):
         forms = {
             "strong": lambda word: word[:3] + "**" + word[3:] + "**",
@@ -730,6 +748,79 @@ class AuditLogTests(unittest.TestCase):
                 finally:
                     target.unlink()
 
+    def test_nested_list_reference_definitions_are_checked(self):
+        target = self.root / "latest.md"
+        for container, indent in (
+            ("- outer\n  - inner", "    "),
+            ("10. outer\n    - inner", "      "),
+            ("- outer\n  - inner\n    - deepest", "      "),
+            ("- outer\n  1. first\n  2. second", "     "),
+            ("- outer\n\n  10. inner", "      "),
+        ):
+            for definition in ("[latest]: latest.md", "[latest]:\n  latest.md"):
+                with self.subTest(container=container, definition=definition):
+                    nested = "\n".join(indent + line for line in definition.splitlines())
+                    (self.root / "README.md").write_text(
+                        "[latest]\n\n" + container + "\n\n" + nested + "\n",
+                        encoding="utf-8")
+                    result = self.audit()
+                    self.assert_failure(result)
+                    self.assertEqual([error["code"] for error in result["errors"]],
+                                     ["BROKEN_SITE_LINK"])
+                    target.write_text("Synthetic surface.\n", encoding="utf-8")
+                    try:
+                        result = self.audit()
+                        self.assertEqual(result["status"], "PASS", result)
+                        self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                         ["latest.md"])
+                    finally:
+                        target.unlink()
+
+    def test_nested_list_code_and_outdented_code_are_not_definitions(self):
+        for content in (
+            "[latest]\n\n- outer\n  - inner\n\n        [latest]: latest.md\n",
+            "[latest]\n\n- outer\n  - inner\n    10. paragraph continuation\n\n"
+            "        [latest]: latest.md\n",
+            "[latest]\n\n- outer\n  - inner\n\n    ```markdown\n"
+            "    [latest]: latest.md\n    ```\n",
+            "[latest]\n\n- outer\n  - inner\n\nOutside.\n\n    [latest]: latest.md\n",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_unicode_reference_labels_use_case_folding(self):
+        target = self.root / "latest.md"
+        for label, definition_label in (("\u03a3", "\u03c2"), ("\u03c2", "\u03a3"),
+                                        ("Stra\u00dfe", "STRASSE")):
+            for reference in (f"[{label}]", f"[{label}][]", f"[Read latest][{label}]"):
+                with self.subTest(reference=reference, definition_label=definition_label):
+                    (self.root / "README.md").write_text(
+                        reference + f"\n\n[{definition_label}]: latest.md\n", encoding="utf-8")
+                    result = self.audit()
+                    self.assert_failure(result)
+                    self.assertEqual([error["code"] for error in result["errors"]],
+                                     ["BROKEN_SITE_LINK"])
+                    target.write_text("Synthetic surface.\n", encoding="utf-8")
+                    try:
+                        result = self.audit()
+                        self.assertEqual(result["status"], "PASS", result)
+                        self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                         ["latest.md"])
+                    finally:
+                        target.unlink()
+
+    def test_case_folded_reference_definitions_keep_first_destination(self):
+        (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        (self.root / "README.md").write_text(
+            "[\u03c2]\n\n[\u03a3]: latest.md\n[\u03c2]: archive.md\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"].get("links"), ["latest.md"])
+        self.assertEqual(result["site_surfaces"]["archive"]["status"], "NOT_PRESENT")
+
     def test_missing_multiline_reference_surface_destination_fails(self):
         (self.root / "README.md").write_text(
             "[latest]\n\n[latest]:\n  latest.md\n", encoding="utf-8")
@@ -1009,6 +1100,41 @@ class AuditLogTests(unittest.TestCase):
             ("after_setext_subheading", "Example\n---\n    [latest](latest.md)\n"),
         ):
             with self.subTest(style=style):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_escaped_backticks_do_not_hide_rendered_surface_links(self):
+        target = self.root / "latest.md"
+        for content in (
+            r"\` [latest](latest.md) \`",
+            r"\\\` [latest](latest.md) \\\`",
+            r"\` [latest](latest.md) `",
+            r"\` [latest] \`" + "\n\n[latest]: latest.md\n",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertEqual([error["code"] for error in result["errors"]],
+                                 ["BROKEN_SITE_LINK"])
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     ["latest.md"])
+                finally:
+                    target.unlink()
+
+    def test_real_code_spans_with_backslashes_do_not_declare_surfaces(self):
+        for content in (
+            r"\\` [latest](latest.md) \\`",
+            r"` [latest](latest.md) \`",
+            r"\`` [latest](latest.md) `",
+        ):
+            with self.subTest(content=content):
                 (self.root / "README.md").write_text(content, encoding="utf-8")
                 result = self.audit()
                 self.assertEqual(result["status"], "PASS", result)
