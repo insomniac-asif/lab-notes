@@ -222,12 +222,39 @@ def markdown_labels(content):
 def markdown_without_code_spans(content):
     """Mask CommonMark backtick spans while retaining line structure."""
     masked = list(content)
+    protected = {}
     position = 0
     while position < len(content):
+        if position in protected:
+            position = protected[position]
+            continue
         if content[position] == "\\" and position + 1 < len(content):
             if re.fullmatch(r"[!-/:-@\[-`{-~]", content[position + 1]):
                 position += 2
                 continue
+        if content[position] == "[":
+            label = markdown_label(content, position)
+            if label is not None and content[label[1]:label[1] + 1] == "(":
+                start = markdown_link_space(content, label[1] + 1)
+                destination = markdown_destination(content, start)
+                if destination is not None:
+                    link_end = markdown_inline_link_end(content, destination[1])
+                    if link_end is not None:
+                        protected[start] = link_end
+            elif (label is not None and content[label[1]:label[1] + 1] == ":"
+                  and re.fullmatch(
+                      r" {0,3}", content[content.rfind("\n", 0, position) + 1:position]
+                  )):
+                start = label[1] + 1
+                while content[start:start + 1] in (" ", "\t"):
+                    start += 1
+                if content[start:start + 1] == "\n":
+                    start += 1
+                    while content[start:start + 1] in (" ", "\t"):
+                        start += 1
+                destination = markdown_reference_destination(content, start)
+                if destination is not None:
+                    protected[start] = destination[2]
         if content[position] != "`":
             position += 1
             continue
@@ -273,23 +300,118 @@ def markdown_link_space(content, start):
     return position
 
 
+def markdown_nonblank_space(content, start):
+    """Skip link whitespace, rejecting a blank line."""
+    position = start
+    line_endings = 0
+    while position < len(content):
+        if content[position] in " \t":
+            position += 1
+            continue
+        if content[position:position + 2] == "\r\n":
+            position += 2
+        elif content[position] in "\r\n":
+            position += 1
+        else:
+            break
+        line_endings += 1
+        if line_endings > 1:
+            return None
+    return position
+
+
+def markdown_title(content, start):
+    """Return the end of a valid quoted or parenthesized link title."""
+    opener = content[start:start + 1]
+    closer = {'"': '"', "'": "'", "(": ")"}.get(opener)
+    if closer is None:
+        return None
+    position = start + 1
+    while position < len(content):
+        char = content[position]
+        if char == "\\" and position + 1 < len(content):
+            if re.fullmatch(r"[!-/:-@\[-`{-~]", content[position + 1]):
+                position += 2
+                continue
+        if char == closer:
+            return position + 1
+        if opener == "(" and char == "(":
+            return None
+        if char in "\r\n":
+            following = position + 1
+            if char == "\r" and content[following:following + 1] == "\n":
+                following += 1
+            if re.match(r"[ \t]*(?:\r\n|[\r\n])", content[following:]):
+                return None
+            position = following
+            continue
+        position += 1
+    return None
+
+
+def markdown_inline_link_end(content, destination_end):
+    """Return the end of a valid inline-link suffix."""
+    position = markdown_nonblank_space(content, destination_end)
+    if position is None:
+        return None
+    if content[position:position + 1] in ('"', "'", "("):
+        if position == destination_end:
+            return None
+        position = markdown_title(content, position)
+        if position is None:
+            return None
+        position = markdown_nonblank_space(content, position)
+        if position is None:
+            return None
+    if content[position:position + 1] != ")":
+        return None
+    return position + 1
+
+
+def markdown_line_remainder_is_space(content, start):
+    """Check that only spaces remain before the current line ending."""
+    line_end = len(content)
+    for ending in ("\r", "\n"):
+        candidate = content.find(ending, start)
+        if candidate != -1:
+            line_end = min(line_end, candidate)
+    return not content[start:line_end].strip()
+
+
 def markdown_reference_destination(content, start):
     """Read a definition destination only when its line has a valid remainder."""
     destination = markdown_destination(content, start)
     if destination is None:
         return None
     target, end = destination
-    line_end = content.find("\n", end)
-    if line_end == -1:
-        line_end = len(content)
-    remainder = content[end:line_end]
-    title = (
-        r'''[ \t]+(?:"(?:\\.|[^"\\\r\n])*"|'''
-        r"'(?:\\.|[^'\\\r\n])*'|\((?:\\.|[^)\\\r\n])*\))[ \t]*"
-    )
-    if not (re.fullmatch(r"[ \t]*", remainder) or re.fullmatch(title, remainder)):
+    position = end
+    while content[position:position + 1] in (" ", "\t"):
+        position += 1
+    separated = position > end
+    if content[position:position + 2] == "\r\n":
+        next_line = position + 2
+    elif content[position:position + 1] in ("\r", "\n"):
+        next_line = position + 1
+    else:
+        next_line = None
+    title_on_next_line = next_line is not None
+    if next_line is not None:
+        position = next_line
+        while content[position:position + 1] in (" ", "\t"):
+            position += 1
+        if content[position:position + 1] not in ('"', "'", "("):
+            return target, end, end
+        separated = True
+    elif position == len(content):
+        return target, end, end
+    if not separated or content[position:position + 1] not in ('"', "'", "("):
         return None
-    return target, end
+    title_end = markdown_title(content, position)
+    if title_end is None or not markdown_line_remainder_is_space(content, title_end):
+        if title_on_next_line:
+            return target, end, end
+        return None
+    return target, end, title_end
 
 
 def markdown_container_content(line):
@@ -301,16 +423,90 @@ def markdown_container_content(line):
         line = line[marker.end():]
 
 
+def markdown_list_content(line, active_indent):
+    """Remove an active list item's content indent, retaining nested code indent."""
+    if re.fullmatch(
+            r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line):
+        return line, 0, False
+    marker = re.match(r"^ {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]+|$)", line)
+    if marker is not None:
+        indent = len(marker.group().expandtabs(4))
+        return line[marker.end():], indent, True
+    if not line.strip() or not active_indent:
+        return line, active_indent, False
+    leading = re.match(r"[ \t]*", line).group()
+    if len(leading.expandtabs(4)) < active_indent:
+        return line, 0, False
+    columns = 0
+    position = 0
+    while position < len(leading) and columns < active_indent:
+        if leading[position] == "\t":
+            columns += 4 - (columns % 4)
+        else:
+            columns += 1
+        position += 1
+    return line[position:], active_indent, False
+
+
+def markdown_reference_title_continuation(line, label_end):
+    """Return an unclosed reference-title delimiter that continues next line."""
+    position = label_end + 1
+    while line[position:position + 1] in (" ", "\t"):
+        position += 1
+    destination = markdown_destination(line, position)
+    if destination is None:
+        return None
+    position = destination[1]
+    before_space = position
+    while line[position:position + 1] in (" ", "\t"):
+        position += 1
+    opener = line[position:position + 1]
+    if position == before_space or opener not in ('"', "'", "("):
+        return None
+    if markdown_title(line, position) is None:
+        return opener
+    return None
+
+
+def markdown_title_closes_line(line, opener):
+    """Check a continuation line for an unescaped title closer."""
+    closer = {'"': '"', "'": "'", "(": ")"}[opener]
+    position = 0
+    while position < len(line):
+        if line[position] == "\\" and position + 1 < len(line):
+            if re.fullmatch(r"[!-/:-@\[-`{-~]", line[position + 1]):
+                position += 2
+                continue
+        if line[position] == closer:
+            return True
+        position += 1
+    return False
+
+
 def markdown_targets(content):
     """Read inline/reference links outside fenced, indented, and inline code."""
     prose = []
     fence = None
     paragraph = False
     definition_continuation = False
+    title_continuation = None
+    list_indent = 0
     for source_line in content.splitlines():
         line = markdown_container_content(source_line)
-        continuation = definition_continuation
+        line, list_indent, list_start = markdown_list_content(line, list_indent)
+        continuation = definition_continuation or title_continuation is not None
         definition_continuation = False
+        if title_continuation is not None:
+            if not line.strip():
+                prose.append("")
+                title_continuation = None
+            else:
+                prose.append(line)
+                if markdown_title_closes_line(line, title_continuation):
+                    title_continuation = None
+                    prose.append("")
+            paragraph = False
+            continue
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
         if fence is not None:
             if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
@@ -328,6 +524,10 @@ def markdown_targets(content):
             continue
         if line.expandtabs(4).startswith("    ") and not (paragraph or continuation):
             continue
+        heading = re.match(r"^ {0,3}#{1,6}(?:\s|$)", line)
+        if (heading or list_start) and paragraph:
+            prose.append("")
+            paragraph = False
         prose.append(line)
         # Indented code cannot interrupt a paragraph. Headings, thematic breaks,
         # and reference definitions do not start paragraph continuations.
@@ -337,14 +537,16 @@ def markdown_targets(content):
         definition_continuation = (
             label is not None and re.fullmatch(r":[ \t]*", line[label[1]:]) is not None
         )
+        if label is not None and line[label[1]:label[1] + 1] == ":":
+            title_continuation = markdown_reference_title_continuation(line, label[1])
         paragraph = not (
             continuation
-            or re.match(r"^ {0,3}#{1,6}(?:\s|$)", line)
+            or heading
             or (label is not None and line[label[1]:].startswith(":"))
             or re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
             or (paragraph and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line))
         )
-        if not paragraph and not definition_continuation:
+        if not paragraph and not definition_continuation and title_continuation is None:
             prose.append("")
     prose = markdown_without_code_spans("\n".join(prose))
     targets = set()
@@ -374,8 +576,7 @@ def markdown_targets(content):
             destination = markdown_destination(prose, start)
             if destination is not None:
                 candidate, destination_end = destination
-                if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''',
-                            prose[destination_end:]):
+                if markdown_inline_link_end(prose, destination_end) is not None:
                     target = candidate
         elif prose[end:end + 1] == "[":
             reference = markdown_label(prose, end)

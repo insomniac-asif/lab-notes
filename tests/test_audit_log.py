@@ -699,6 +699,40 @@ class AuditLogTests(unittest.TestCase):
         self.assert_failure(result)
         self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
 
+    def test_code_spans_stop_before_a_following_heading(self):
+        readme = self.root / "README.md"
+        readme.write_text(
+            "`\n# [latest](latest&#46;md)`\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+        (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"].get("links"), ["latest.md"])
+
+    def test_backticks_in_surface_destinations_are_literal(self):
+        readme = self.root / "README.md"
+        target = "latest/`draft`.md"
+        contents = (f"[latest]({target})\n", f"[latest]\n\n[latest]: {target}\n")
+        for content in contents:
+            with self.subTest(content=content, target_present=False):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+        directory = self.root / "latest"
+        directory.mkdir()
+        (directory / "`draft`.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        for content in contents:
+            with self.subTest(content=content, target_present=True):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["latest"].get("links"), [target])
+
     def test_blockquote_reference_surface_links_are_checked(self):
         readme = self.root / "README.md"
         readme.write_text(
@@ -796,6 +830,43 @@ class AuditLogTests(unittest.TestCase):
             with self.subTest(style=style):
                 (self.root / "README.md").write_text(content, encoding="utf-8")
                 self.assert_failure()
+
+    def test_list_relative_reference_definitions_are_checked(self):
+        readme = self.root / "README.md"
+        readme.write_text(
+            "- [latest]\n\n    [latest]: latest&#46;md\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+        (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"].get("links"), ["latest.md"])
+
+    def test_multiline_and_escaped_link_titles_are_checked(self):
+        readme = self.root / "README.md"
+        target = self.root / "latest.md"
+        contents = (
+            "[latest](latest&#46;md \"read\nlatest\")\n",
+            "[latest]\n\n[latest]: latest&#46;md \"read\nlatest\"\n",
+            r'[latest](latest&#46;md "read \"latest\"")' + "\n",
+        )
+        for content in contents:
+            with self.subTest(content=content, target_present=False):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+            target.write_text("Synthetic surface.\n", encoding="utf-8")
+            try:
+                with self.subTest(content=content, target_present=True):
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     ["latest.md"])
+            finally:
+                target.unlink()
 
     def test_missing_multiline_reference_surface_destination_fails(self):
         (self.root / "README.md").write_text(
