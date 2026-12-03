@@ -52,8 +52,24 @@ LIFECYCLE_ALIASES = {
     for prefix in (("",) if state == "served" else ("", "re", "pre"))
     for word in words
 }
+# State assertions share modifiers, persistence verbs, and aspect constructions.
+LIFECYCLE_STATE_ADVERBS = r"(?:(?:now|currently|already|still) +)*"
+LIFECYCLE_STATE_VERBS = (
+    r"(?:is|are|was|were|be|been|being|remain(?:s|ed|ing)?|stay(?:s|ed|ing)?)"
+)
+LIFECYCLE_STATE_ASPECT = (
+    r"(?:(?:start(?:s|ed|ing)?|begin(?:s|ning)?|began|begun"
+    r"|continu(?:e|es|ed|ing)|keep(?:s|ing)?|kept) +"
+    + LIFECYCLE_STATE_ADVERBS + r"(?:to +)?)?"
+)
 NEGATIVE_DEPLOYMENT_PREDICATE = (
-    r"(?:is|are|was|were|be|been) (?:not(?: yet)?|never) (?:now )?(?:live|in production)"
+    rf"{LIFECYCLE_STATE_VERBS} +{LIFECYCLE_STATE_ADVERBS}"
+    rf"(?:not(?: +yet)?|never) +{LIFECYCLE_STATE_ADVERBS}"
+    rf"(?:live|(?:running +{LIFECYCLE_STATE_ADVERBS})?in +production)"
+)
+NEGATIVE_AVAILABLE_PREDICATE = (
+    rf"{LIFECYCLE_STATE_VERBS} +{LIFECYCLE_STATE_ADVERBS}"
+    rf"(?:not(?: +yet)?|never) +{LIFECYCLE_STATE_ADVERBS}generally +available"
 )
 NEGATIVE_AVAILABILITY_PREDICATE = (
     r"general +availability +(?:(?:is|was|be|been) +(?:not(?: +yet)?|never)"
@@ -69,7 +85,7 @@ LIFECYCLE_PATTERNS = {
 LIFECYCLE_PATTERNS["deployed"] += (
     r"|(?:go(?:es|ing)?|went|gone) +live"
     r"|(?:becom(?:e|es|ing)|became|made) +live"
-    r"|(?:is|are|was|were|be|been) +(?:now +)?live"
+    rf"|{LIFECYCLE_STATE_ASPECT}{LIFECYCLE_STATE_VERBS} +{LIFECYCLE_STATE_ADVERBS}live"
     r"|(?:re|pre)?roll(?:s|ed|ing)?[ -]+out"
     r"|enter(?:s|ed|ing)? +production"
     r"|promot(?:e|es|ed|ing) +(?:to|into) +production"
@@ -78,8 +94,9 @@ LIFECYCLE_PATTERNS["deployed"] += (
     r"|put(?:s|ting)? +(?:in|into) +production"
     r"|mov(?:e|es|ed|ing) +(?:to|into) +production"
     r"|(?:go(?:es|ing)?|went|gone) +(?:to|into) +production"
-    r"|(?:is|are|was|were|be|been) +(?:now +)?(?:running +)?in +production"
-    r"|(?:runs?|ran) +in +production"
+    rf"|{LIFECYCLE_STATE_ASPECT}{LIFECYCLE_STATE_VERBS} +{LIFECYCLE_STATE_ADVERBS}"
+    rf"(?:running +{LIFECYCLE_STATE_ADVERBS})?in +production"
+    rf"|{LIFECYCLE_STATE_ASPECT}(?:runs?|ran|running) +{LIFECYCLE_STATE_ADVERBS}in +production"
     + "|" + NEGATIVE_DEPLOYMENT_PREDICATE
 )
 LIFECYCLE_PATTERNS["shipped"] += (
@@ -87,7 +104,9 @@ LIFECYCLE_PATTERNS["shipped"] += (
     r"|becom(?:e|es|ing)|became|enter(?:s|ed|ing)?|graduat(?:e|es|ed|ing) +to) +general +availability"
     r"|(?:graduations? +(?:to|into)|(?:attainments?|achievements?) +of) +general +availability"
     r"|general +availability +(?:(?:has|have|had) +)?(?:is|was|be|been) +(?:reached|achieved|attained|hit)"
-    r"|(?:is|are|was|were|be|been|becom(?:e|es|ing)|became|made) +(?:(?:now|currently) +)?generally +available"
+    rf"|{LIFECYCLE_STATE_ASPECT}(?:{LIFECYCLE_STATE_VERBS}|becom(?:e|es|ing)|became|made) +"
+    rf"{LIFECYCLE_STATE_ADVERBS}generally +available"
+    + "|" + NEGATIVE_AVAILABLE_PREDICATE
     + "|" + NEGATIVE_AVAILABILITY_PREDICATE
 )
 LIFECYCLE_PATTERN = "|".join(LIFECYCLE_PATTERNS.values())
@@ -121,7 +140,7 @@ NEGATED_RELEASE = re.compile(
     r"(?:(?:nothing(?: was)?|not(?: yet)?|never|"
     rf"(?:it|the (?:candidate|fixture)) (?:{NEGATIVE_AUXILIARY}|never)) "
     rf"(?:{LIFECYCLE_PATTERN})|{NEGATED_OUTCOME_ASSERTION}"
-    rf"|(?:it|the (?:candidate|fixture)) {NEGATIVE_DEPLOYMENT_PREDICATE}"
+    rf"|(?:it|the (?:candidate|fixture)) (?:{NEGATIVE_DEPLOYMENT_PREDICATE}|{NEGATIVE_AVAILABLE_PREDICATE})"
     rf"|{NEGATIVE_AVAILABILITY_PREDICATE})[.!]",
     re.I,
 )
@@ -130,6 +149,7 @@ NEGATIVE_LIFECYCLE = re.compile(
     rf"\b(?:(?:nothing(?: was)?|no|not(?: yet)?|never|{NEGATIVE_AUXILIARY}) "
     rf"(?:{LIFECYCLE_PATTERN})|(?:{LIFECYCLE_PATTERN}) {NEGATIVE_OUTCOME}"
     rf"|{NEGATIVE_DEPLOYMENT_PREDICATE}|{NEGATIVE_AVAILABILITY_PREDICATE}"
+    rf"|{NEGATIVE_AVAILABLE_PREDICATE}"
     rf"|unreleased|uninstalled|undeployed|unpublished)\b",
     re.I,
 )
