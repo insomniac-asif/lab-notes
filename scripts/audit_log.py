@@ -34,11 +34,13 @@ PROVENANCE = re.compile(
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
 LIFECYCLE_FORMS = {
     "installed": ("install", "installs", "installed", "installing"),
-    "deployed": ("deploy", "deploys", "deployed", "deploying"),
+    "deployed": ("deploy", "deploys", "deployed", "deploying",
+                 "redeploy", "redeploys", "redeployed", "redeploying"),
     "served": ("serve", "serves", "served", "serving"),
     "shipped": ("ship", "ships", "shipped", "shipping",
                 "release", "releases", "released", "releasing"),
-    "published": ("publish", "publishes", "published", "publishing"),
+    "published": ("publish", "publishes", "published", "publishing",
+                  "republish", "republishes", "republished", "republishing"),
 }
 LIFECYCLE_ALIASES = {
     word: state for state, words in LIFECYCLE_FORMS.items() for word in words
@@ -205,7 +207,7 @@ def markdown_label(content, start):
     return None
 
 
-def markdown_labels(content):
+def markdown_labels(content, include_nested=False):
     position = 0
     while position < len(content):
         if content[position] == "\\":
@@ -214,9 +216,56 @@ def markdown_labels(content):
         label = markdown_label(content, position)
         if label is not None:
             yield position, label[0], label[1]
-            position = label[1]
+            position = position + 1 if include_nested else label[1]
         else:
             position += 1
+
+
+def markdown_without_code_spans(content):
+    """Hide complete backtick code spans while retaining their line breaks."""
+    visible = list(content)
+    position = 0
+    while position < len(content):
+        if content[position] != "`":
+            position += 1
+            continue
+        run_end = position
+        while content[run_end:run_end + 1] == "`":
+            run_end += 1
+        delimiter = content[position:run_end]
+        closing = run_end
+        while True:
+            closing = content.find(delimiter, closing)
+            if closing < 0:
+                position = run_end
+                break
+            if (content[closing - 1:closing] != "`"
+                    and content[closing + len(delimiter):closing + len(delimiter) + 1] != "`"):
+                end = closing + len(delimiter)
+                for index in range(position, end):
+                    if visible[index] != "\n":
+                        visible[index] = " "
+                position = end
+                break
+            closing += len(delimiter)
+    return "".join(visible)
+
+
+def markdown_definition_prefix(content, start):
+    """Recognize a reference definition at block or list-item indentation."""
+    prefix = content[content.rfind("\n", 0, start) + 1:start]
+    return re.fullmatch(r" {0,3}(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)?", prefix) is not None
+
+
+def markdown_definition_tail(content, start):
+    """Require only an optional valid same-line title after a destination."""
+    end = content.find("\n", start)
+    if end < 0:
+        end = len(content)
+    return re.fullmatch(
+        r'''[ \t]*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?[ \t]*''',
+        content[start:end],
+    ) is not None
 
 
 def markdown_targets(content):
@@ -249,7 +298,7 @@ def markdown_targets(content):
             continue
         if line.expandtabs(4).startswith("    ") and not (paragraph or continuation):
             continue
-        prose.append(re.sub(r"(`+).*?\1", "", line))
+        prose.append(line)
         # Indented code cannot interrupt a paragraph. Headings, thematic breaks,
         # and reference definitions do not start paragraph continuations.
         definition = re.match(r"^ {0,3}(?=\[)", line)
@@ -265,13 +314,12 @@ def markdown_targets(content):
             or re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
             or (paragraph and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line))
         )
-    prose = "\n".join(prose)
+    prose = markdown_without_code_spans("\n".join(prose))
     targets = set()
     references = {}
     labels = list(markdown_labels(prose))
     for start, label, end in labels:
-        if (prose[end:end + 1] == ":"
-                and re.fullmatch(r" {0,3}", prose[prose.rfind("\n", 0, start) + 1:start])):
+        if prose[end:end + 1] == ":" and markdown_definition_prefix(prose, start):
             start = end + 1
             while prose[start:start + 1] in (" ", "\t"):
                 start += 1
@@ -280,18 +328,25 @@ def markdown_targets(content):
                 while prose[start:start + 1] in (" ", "\t"):
                     start += 1
             destination = markdown_destination(prose, start)
-            if destination is not None:
+            if destination is not None and markdown_definition_tail(prose, destination[1]):
                 references.setdefault(" ".join(label.lower().split()), destination[0])
-    for _, label, end in labels:
-        if prose[end:end + 1] == "(":
-            start = end + 1
+    for _, _, end in markdown_labels(prose, include_nested=True):
+        if prose[end:end + 1] != "(":
+            continue
+        start = end + 1
+        while prose[start:start + 1] in (" ", "\t"):
+            start += 1
+        if prose[start:start + 1] == "\n":
+            start += 1
             while prose[start:start + 1] in (" ", "\t"):
                 start += 1
-            destination = markdown_destination(prose, start)
-            if destination is not None:
-                target, end = destination
-                if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
-                    targets.add(target)
+        destination = markdown_destination(prose, start)
+        if destination is not None:
+            target, end = destination
+            if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
+                targets.add(target)
+    for _, label, end in labels:
+        if prose[end:end + 1] == "(":
             continue
         if prose[end:end + 1] == "[":
             reference = markdown_label(prose, end)

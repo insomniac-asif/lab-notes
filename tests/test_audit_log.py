@@ -234,6 +234,8 @@ class AuditLogTests(unittest.TestCase):
             "We did ship the candidate to users.",
             "We did deploy the candidate to production.",
             "The candidate releases to users today.",
+            "The candidate was redeployed.",
+            "The candidate was republished.",
         ):
             with self.subTest(text=text):
                 self.write_claim(text)
@@ -691,6 +693,29 @@ class AuditLogTests(unittest.TestCase):
                 (self.root / "README.md").write_text(content, encoding="utf-8")
                 self.assert_failure()
 
+    def test_rendered_surface_link_forms_are_checked(self):
+        readme = self.root / "README.md"
+        target = self.root / "latest.md"
+        for style, content in (
+            ("multiline_inline", "[latest](\n latest.md)\n"),
+            ("nested_inline", "[[latest](latest.md)]\n"),
+            ("list_reference", "[latest]\n\n- [latest]: latest.md\n"),
+        ):
+            with self.subTest(style=style):
+                readme.write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "FAIL", result)
+                self.assertIn("BROKEN_SITE_LINK",
+                              [error["code"] for error in result["errors"]])
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     ["latest.md"])
+                finally:
+                    target.unlink()
+
     def test_missing_multiline_reference_surface_destination_fails(self):
         (self.root / "README.md").write_text(
             "[latest]\n\n[latest]:\n  latest.md\n", encoding="utf-8")
@@ -768,6 +793,13 @@ class AuditLogTests(unittest.TestCase):
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
 
+    def test_invalid_reference_definition_is_not_a_surface_declaration(self):
+        (self.root / "README.md").write_text(
+            "[latest]\n\n[latest]: latest.md extra\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
     def test_multiline_reference_destination_does_not_start_a_paragraph(self):
         (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
         (self.root / "README.md").write_text(
@@ -813,6 +845,7 @@ class AuditLogTests(unittest.TestCase):
     def test_code_only_surface_link_examples_are_ignored(self):
         for style, content in (
             ("inline", "Example: `[latest](latest.md)`\n"),
+            ("multiline_inline", "`\n[latest](latest.md)\n`\n"),
             ("fenced", "```markdown\n[latest](latest.md)\n```\n"),
             ("reference", "~~~markdown\n[latest]\n\n[latest]: latest.md\n~~~\n"),
             ("multiline_reference", "~~~markdown\n[latest]\n\n[latest]:\n  latest.md\n~~~\n"),
