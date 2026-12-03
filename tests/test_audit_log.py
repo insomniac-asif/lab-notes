@@ -718,6 +718,139 @@ class AuditLogTests(unittest.TestCase):
                 (self.root / "README.md").write_text(f"[{name}]({target})\n", encoding="utf-8")
                 self.assert_failure()
 
+    def test_soft_line_breaks_in_surface_link_labels_check_missing_targets(self):
+        for content in (
+            "[feed\nlink](feed.xml)",
+            "[feed\nlink][target]\n\n[target]: feed.xml",
+            "[feed\nlink][]\n\n[feed link]: feed.xml",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn({"code": "BROKEN_SITE_LINK", "surface": "feed"}, [
+                    {"code": error["code"], "surface": error.get("surface")}
+                    for error in result["errors"]
+                ])
+
+    def test_escaped_inline_link_titles_check_missing_targets(self):
+        for content in (
+            r'[feed](feed.xml "a \" title")',
+            r"[feed](feed.xml 'a \' title')",
+            r"[feed](feed.xml (a \) title))",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn({"code": "BROKEN_SITE_LINK", "surface": "feed"}, [
+                    {"code": error["code"], "surface": error.get("surface")}
+                    for error in result["errors"]
+                ])
+
+    def test_block_quote_reference_links_check_missing_targets(self):
+        for content in (
+            "> [feed][target]\n>\n> [target]: feed.xml",
+            "> [feed][]\n>\n> [feed]: feed.xml",
+            ">> [feed]\n>>\n>> [feed]: feed.xml",
+            "> [feed][target]\n>\n> [target]:\n>   feed.xml",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn({"code": "BROKEN_SITE_LINK", "surface": "feed"}, [
+                    {"code": error["code"], "surface": error.get("surface")}
+                    for error in result["errors"]
+                ])
+
+    def test_html_blocks_cannot_extend_code_spans_over_missing_surface_links(self):
+        for block in (
+            "<script>\nraw\n</script>",
+            "<style>\nraw\n</style>",
+            "<pre>\nraw\n</pre>",
+            "<textarea>\nraw\n</textarea>",
+            "<?instruction\n?>",
+            "<!DOCTYPE html>",
+            "<![CDATA[\nraw\n]]>",
+            "<div>\nraw\n</div>\n",
+        ):
+            with self.subTest(block=block):
+                (self.root / "README.md").write_text(
+                    "Text `\n" + block + "\n[feed](feed.xml)\n`", encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn({"code": "BROKEN_SITE_LINK", "surface": "feed"}, [
+                    {"code": error["code"], "surface": error.get("surface")}
+                    for error in result["errors"]
+                ])
+
+    def test_reviewed_markdown_surface_links_pass_with_regular_target(self):
+        (self.root / "feed.xml").write_text("Synthetic feed.\n", encoding="utf-8")
+        for content in (
+            "[feed\nlink](feed.xml)",
+            r'[feed](feed.xml "a \" title")',
+            r"[feed](feed.xml 'a \' title')",
+            r"[feed](feed.xml (a \) title))",
+            "> [feed][target]\n>\n> [target]: feed.xml",
+            "Text `\n<script>\nraw\n</script>\n[feed](feed.xml)\n`",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["errors"], [], result)
+                self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+
+    def test_block_quote_code_and_comments_keep_reference_examples_hidden(self):
+        for content in (
+            "> ~~~\n> [feed][target]\n> ~~~",
+            "> ```\n> [feed][target]\n> ```",
+            "> Text `\n> [feed][target]\n> end`",
+            "> Text `\n[feed][target]\nend`",
+            "> Text `\n[feed][target]\n> end`",
+            "> Text\nlazy `\n> [feed][target]\n> end`",
+            "> <!--\n> [feed][target]\n> -->",
+            "~~~\n> [feed][target]\n~~~",
+            "> ~~~\n>> [feed][target]\n> ~~~",
+            "<!--\n> [feed][target]\n-->",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(
+                    content + "\n\n[target]: feed.xml", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
+    def test_block_quote_boundaries_do_not_hide_active_surface_links(self):
+        for content in (
+            "Text `\n> quoted text\n[feed](feed.xml)\n`",
+            "> <!-- hidden\n[feed](feed.xml)",
+            "> ~~~\n> hidden\n[feed](feed.xml)",
+            "> Text `\n\n[feed](feed.xml)\n`",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_invalid_labels_and_titles_do_not_declare_surface_links(self):
+        for content in (
+            "[feed\n\nlink](feed.xml)",
+            "[feed\n# Heading\nlink](feed.xml)",
+            "# [feed\nlink](feed.xml)",
+            "[feed\n---\nlink](feed.xml)",
+            "[feed](feed.xml \"a \" title\")",
+            "[feed](feed.xml 'a ' title')",
+            "[feed](feed.xml (a (nested) title))",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
     def test_percent_encoded_surface_paths_are_classified_before_checking(self):
         target = "%6catest.md"
         readme = self.root / "README.md"

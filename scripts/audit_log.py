@@ -209,7 +209,10 @@ def markdown_label(content, start):
             if depth == 0:
                 return content[start + 1:position], position + 1
         elif char in "\r\n":
-            return None
+            line_start = content.rfind("\n", 0, start) + 1
+            tail = markdown_paragraph_tail(content[line_start:].split("\n"), 0, start - line_start)
+            if position >= start + len(tail):
+                return None
         position += 1
     return None
 
@@ -228,19 +231,30 @@ def markdown_labels(content):
             position += 1
 
 
-def markdown_paragraph_tail(lines, number, start):
+def markdown_paragraph_tail(lines, number, start, quote_depths=None):
     """Limit inline constructs to the current paragraph or ATX heading."""
     if re.match(r"^ {0,3}#{1,6}(?:[ \t]|$)", lines[number]):
         return lines[number][start:]
+    end = len(lines)
+    if quote_depths is not None:
+        end = next((index for index in range(number + 1, end)
+                    if quote_depths[index] > quote_depths[number]), end)
     # Block starts can end a paragraph without a blank line. Indents, empty
     # list items, and lists starting after 1 cannot interrupt a paragraph.
     return re.split(
         r"\n(?:[ \t]*(?:\n|$)| {0,3}(?:"
         r"#{1,6}(?:[ \t]|$)|>|<!--|(?:[-+*]|1[.)])[ \t]+\S|"
+        r"<(?:\?|![A-Z]|!\[CDATA\[|(?i:"
+        r"(?:script|pre|style|textarea)(?:[ \t>]|$)|/?(?:"
+        r"address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|"
+        r"dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|"
+        r"h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|"
+        r"ol|optgroup|option|p|param|search|section|source|summary|table|tbody|td|tfoot|"
+        r"th|thead|title|tr|track|ul)(?:[ \t]|/?>|$)))|"
         r"(?:=+|-+)[ \t]*$|"
         r"(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})$|"
         r"`{3,}[^`\n]*$|~{3,}))",
-        "\n".join(lines[number:])[start:], maxsplit=1, flags=re.M,
+        "\n".join(lines[number:end])[start:], maxsplit=1, flags=re.M,
     )[0]
 
 
@@ -252,8 +266,31 @@ def markdown_targets(content):
     reference_pending = False
     in_comment = False
     code_end = None
-    lines = content.splitlines()
+    lines = []
+    quote_depths = []
+    for line in content.splitlines():
+        quote = re.match(r"(?: {0,3}>[ \t]?)+", line)
+        quote_depths.append(quote[0].count(">") if quote else 0)
+        lines.append(line[quote.end():] if quote else line)
+    quote_depth = 0
     for number, line in enumerate(lines):
+        depth = quote_depths[number]
+        if depth > quote_depth and fence is not None:
+            continue
+        if depth > quote_depth and in_comment:
+            # Quote markers inside an HTML block are literal comment content.
+            depth = quote_depths[number] = quote_depth
+        if depth != quote_depth:
+            # A paragraph may omit quote markers on lazy continuation lines.
+            lazy = (depth < quote_depth and (paragraph or code_end is not None)
+                    and "\n" in markdown_paragraph_tail(["paragraph", line], 0, 0))
+            if not lazy:
+                fence = code_end = None
+                paragraph = reference_pending = in_comment = False
+                prose.append("")
+                quote_depth = depth
+            else:
+                quote_depths[number] = quote_depth
         position = 0
         has_code = code_end is not None
         if has_code:
@@ -273,7 +310,7 @@ def markdown_targets(content):
             if (marker and not in_comment
                     and (marker[1][0] == "~" or "`" not in line[marker.end():])):
                 fence = marker[1]
-                reference_pending = False
+                paragraph = reference_pending = False
                 continue
             if (not in_comment and line.expandtabs(4).startswith("    ")
                     and not paragraph and not reference_pending):
@@ -294,7 +331,7 @@ def markdown_targets(content):
             visible.append(line[position:position + token.start()])
             start = position + token.start()
             if token[0].startswith("`"):
-                tail = markdown_paragraph_tail(lines, number, start)
+                tail = markdown_paragraph_tail(lines, number, start, quote_depths)
                 # Only a whole backtick run of equal length closes the span;
                 # backslashes inside the span do not escape a closing run.
                 closing = re.search(r"(?<!`)" + re.escape(token[0]) + r"(?!`)",
@@ -315,7 +352,7 @@ def markdown_targets(content):
                     # HTML comment blocks may continue to the end of the file.
                     in_comment = True
                 else:
-                    tail = markdown_paragraph_tail(lines, number, start)
+                    tail = markdown_paragraph_tail(lines, number, start, quote_depths)
                     inline = re.match(r"<!---?>|<!--(?:[^-]|-[^-]|--[^>])*-->", tail)
                     if inline is None:
                         visible.append(token[0])
@@ -367,7 +404,8 @@ def markdown_targets(content):
             destination = markdown_destination(prose, start)
             if destination is not None:
                 target, end = destination
-                if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
+                if re.match(r'''\s*(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|'''
+                            r'''\((?:\\.|[^()\\\n])*\))?\s*\)''', prose[end:]):
                     targets.add(target)
             continue
         if prose[end:end + 1] == "[":
