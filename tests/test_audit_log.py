@@ -250,6 +250,20 @@ class AuditLogTests(unittest.TestCase):
                 self.write_log([self.row(text)])
                 self.assert_failure()
 
+    def test_cli_launch_and_live_claims_require_matching_lifecycle_receipts(self):
+        for kind, state, text in (
+            ("release", "shipped", "The candidate launched to users."),
+            ("release", "shipped", "We did launch the candidate to users."),
+            ("release", "shipped", "The candidate launches today."),
+            ("release", "shipped", "We are launching the candidate to users."),
+            ("served_readback", "served", "The candidate is live in production."),
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
+                self.write_claim(text, kind=kind, state=state)
+                self.assert_cli_status("PASS")
+
     def test_cli_candidate_rejects_obscured_lifecycle_words(self):
         forms = {
             "strong": lambda word: word[:3] + "**" + word[3:] + "**",
@@ -800,6 +814,73 @@ class AuditLogTests(unittest.TestCase):
         self.assertEqual(result["status"], "PASS", result)
         self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
 
+    def test_escaped_reference_titles_do_not_hide_surface_links(self):
+        target = self.root / "latest.md"
+        for title in (r'"title \"quoted\""', r"'title \'quoted\''",
+                      r"(title \(parenthesized\))"):
+            for link in (
+                f"[latest](latest.md {title})",
+                f"[latest]\n\n[latest]: latest.md {title}",
+                f"[latest]\n\n[latest]:\n  latest.md {title}",
+            ):
+                with self.subTest(title=title, link=link):
+                    (self.root / "README.md").write_text(
+                        link + "\n", encoding="utf-8")
+                    result = self.audit()
+                    self.assertEqual(result["status"], "FAIL", result)
+                    self.assertEqual([error["code"] for error in result["errors"]],
+                                     ["BROKEN_SITE_LINK"])
+                    target.write_text("Synthetic surface.\n", encoding="utf-8")
+                    try:
+                        result = self.audit()
+                        self.assertEqual(result["status"], "PASS", result)
+                        self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                         ["latest.md"])
+                    finally:
+                        target.unlink()
+
+    def test_brackets_in_link_titles_are_not_rendered_references(self):
+        for link in (
+            '[outer](https://example.invalid "mention [latest]")',
+            '[latest](https://example.invalid "mention [latest]")',
+            "[outer](https://example.invalid 'mention [latest]')",
+            "[outer](https://example.invalid (mention [latest]))",
+            r'[outer](https://example.invalid "mention \"[latest]\"")',
+            '[outer](https://example.invalid "mention [latest](latest.md)")',
+            '[outer][destination]\n\n[destination]: https://example.invalid "[latest]"',
+            '[outer][destination]\n\n[destination]:\n  https://example.invalid "[latest]"',
+        ):
+            with self.subTest(link=link):
+                (self.root / "README.md").write_text(
+                    link + "\n\n[latest]: latest.md\n", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["errors"], [], result)
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_rendered_nested_reference_survives_literal_title_brackets(self):
+        (self.root / "README.md").write_text(
+            '[see [latest]]\n\n'
+            '[outer](https://example.invalid "mention [archive]")\n\n'
+            '[latest]: latest.md\n[archive]: archive.md\n', encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "FAIL", result)
+        self.assertEqual([(error["code"], error.get("surface"))
+                          for error in result["errors"]], [("BROKEN_SITE_LINK", "latest")])
+
+    def test_inner_links_prevent_outer_title_masking(self):
+        for label in ("[see [latest]]", "[see [inner](latest.md)]"):
+            with self.subTest(label=label):
+                (self.root / "README.md").write_text(
+                    label + '(https://example.invalid "mention [archive]")\n\n'
+                    '[latest]: latest.md\n[archive]: archive.md\n', encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "FAIL", result)
+                self.assertEqual([(error["code"], error.get("surface"))
+                                  for error in result["errors"]],
+                                 [("BROKEN_SITE_LINK", "archive"),
+                                  ("BROKEN_SITE_LINK", "latest")])
+
     def test_multiline_reference_destination_does_not_start_a_paragraph(self):
         (self.root / "latest.md").write_text("Synthetic surface.\n", encoding="utf-8")
         (self.root / "README.md").write_text(
@@ -1011,6 +1092,30 @@ class AuditLogTests(unittest.TestCase):
         self.write_json(self.index_path, self.index)
         self.write_log([self.row(href="../evidence/linked.json#result")])
         self.assert_failure()
+
+    def test_discovered_surface_symlinks_are_not_local(self):
+        outside = self.fixture / "outside"
+        outside.mkdir()
+        (outside / "index.md").write_text("Synthetic surface.\n", encoding="utf-8")
+        for name, destination, directory in (
+            ("latest.md", outside / "index.md", False),
+            ("latest", outside, True),
+        ):
+            with self.subTest(name=name):
+                link = self.root / name
+                try:
+                    link.symlink_to(destination, target_is_directory=directory)
+                except OSError as error:
+                    self.skipTest(f"Symlink creation unavailable: {type(error).__name__}")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "FAIL", result)
+                    self.assertIn("BROKEN_SITE_LINK",
+                                  [error["code"] for error in result["errors"]])
+                    self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+                    self.assertEqual(result["site_surfaces"]["latest"]["ownership"], "UNKNOWN")
+                finally:
+                    link.unlink()
 
     def test_audit_does_not_modify_inputs(self):
         paths = (self.log, self.index_path, self.receipt_path)

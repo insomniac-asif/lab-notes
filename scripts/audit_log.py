@@ -36,9 +36,10 @@ LIFECYCLE_FORMS = {
     "installed": ("install", "installs", "installed", "installing"),
     "deployed": ("deploy", "deploys", "deployed", "deploying",
                  "redeploy", "redeploys", "redeployed", "redeploying"),
-    "served": ("serve", "serves", "served", "serving"),
+    "served": ("serve", "serves", "served", "serving", "live"),
     "shipped": ("ship", "ships", "shipped", "shipping",
-                "release", "releases", "released", "releasing"),
+                "release", "releases", "released", "releasing",
+                "launch", "launches", "launched", "launching"),
     "published": ("publish", "publishes", "published", "publishing",
                   "republish", "republishes", "republished", "republishing"),
 }
@@ -57,6 +58,7 @@ NEGATED_RELEASE = re.compile(
     re.I,
 )
 MAX_JSON_DEPTH = 64
+MARKDOWN_TITLE = r'''(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\))'''
 
 
 class AuditError(ValueError):
@@ -263,9 +265,43 @@ def markdown_definition_tail(content, start):
     if end < 0:
         end = len(content)
     return re.fullmatch(
-        r'''[ \t]*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?[ \t]*''',
+        rf"[ \t]*(?:{MARKDOWN_TITLE})?[ \t]*",
         content[start:end],
     ) is not None
+
+
+def markdown_inline_link(content, start):
+    """Read an inline link's destination and closing offset after its label."""
+    if content[start:start + 1] != "(":
+        return None
+    start += 1
+    while content[start:start + 1] in (" ", "\t"):
+        start += 1
+    if content[start:start + 1] == "\n":
+        start += 1
+        while content[start:start + 1] in (" ", "\t"):
+            start += 1
+    destination = markdown_destination(content, start)
+    if destination is not None:
+        target, end = destination
+        tail = re.match(rf"\s*(?:{MARKDOWN_TITLE})?\s*\)", content[end:])
+        if tail:
+            return target, end + tail.end()
+    return None
+
+
+def markdown_reference_target(content, label, end, references):
+    """Resolve full, collapsed, or shortcut references after a bracketed label."""
+    if content[end:end + 1] == "(":
+        return None
+    if content[end:end + 1] == "[":
+        reference = markdown_label(content, end)
+        if reference is None:
+            return None
+        label = reference[0] or label
+    elif content[end:end + 1] == ":":
+        return None
+    return references.get(" ".join(label.lower().split()))
 
 
 def markdown_targets(content):
@@ -317,9 +353,11 @@ def markdown_targets(content):
     prose = markdown_without_code_spans("\n".join(prose))
     targets = set()
     references = {}
+    visible = list(prose)
     labels = list(markdown_labels(prose))
-    for start, label, end in labels:
-        if prose[end:end + 1] == ":" and markdown_definition_prefix(prose, start):
+    for label_start, label, end in labels:
+        if (visible[label_start] == "[" and prose[end:end + 1] == ":"
+                and markdown_definition_prefix(prose, label_start)):
             start = end + 1
             while prose[start:start + 1] in (" ", "\t"):
                 start += 1
@@ -330,35 +368,38 @@ def markdown_targets(content):
             destination = markdown_destination(prose, start)
             if destination is not None and markdown_definition_tail(prose, destination[1]):
                 references.setdefault(" ".join(label.lower().split()), destination[0])
-    for _, _, end in markdown_labels(prose, include_nested=True):
-        if prose[end:end + 1] != "(":
+                definition_end = prose.find("\n", destination[1])
+                if definition_end < 0:
+                    definition_end = len(prose)
+                # Definition titles and destinations contain no rendered links.
+                for index in range(label_start, definition_end):
+                    if visible[index] != "\n":
+                        visible[index] = " "
+    prose = "".join(visible)
+    for label_start, _, label_end in markdown_labels(prose, include_nested=True):
+        if visible[label_start] != "[":
             continue
-        start = end + 1
-        while prose[start:start + 1] in (" ", "\t"):
-            start += 1
-        if prose[start:start + 1] == "\n":
-            start += 1
-            while prose[start:start + 1] in (" ", "\t"):
-                start += 1
-        destination = markdown_destination(prose, start)
-        if destination is not None:
-            target, end = destination
-            if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
-                targets.add(target)
+        link = markdown_inline_link(prose, label_end)
+        if link is None:
+            continue
+        label_text = prose[label_start + 1:label_end - 1]
+        # A rendered inner link prevents the outer link (and its title) forming.
+        if any(markdown_inline_link(label_text, end) is not None
+               or markdown_reference_target(label_text, label, end, references) is not None
+               for _, label, end in markdown_labels(label_text, include_nested=True)):
+            continue
+        target, end = link
+        targets.add(target)
+        # Keep '(' so the reference pass cannot reinterpret an inline link.
+        for index in range(label_end + 1, end):
+            if visible[index] != "\n":
+                visible[index] = " "
+    prose = "".join(visible)
     # An unresolved outer label can contain a rendered reference link.
     for _, label, end in markdown_labels(prose, include_nested=True):
-        if prose[end:end + 1] == "(":
-            continue
-        if prose[end:end + 1] == "[":
-            reference = markdown_label(prose, end)
-            if reference is None:
-                continue
-            label = reference[0] or label
-        elif prose[end:end + 1] == ":":
-            continue
-        key = " ".join(label.lower().split())
-        if key in references:
-            targets.add(references[key])
+        target = markdown_reference_target(prose, label, end, references)
+        if target is not None:
+            targets.add(target)
     return sorted(targets)
 
 
@@ -374,7 +415,13 @@ def check_surfaces(root):
         "sitemap": ("sitemap.xml",),
     }
     for name, paths in candidates.items():
-        found = [path for path in paths if (root / path).exists()]
+        found = []
+        for path in paths:
+            try:
+                if contained_path(root, path).exists():
+                    found.append(path)
+            except AuditError as exc:
+                errors.append({"code": "BROKEN_SITE_LINK", "surface": name, "message": str(exc)})
         if found:
             report[name] = {"status": "PRESENT", "ownership": "LOCAL", "paths": found}
     readme = root / "README.md"
