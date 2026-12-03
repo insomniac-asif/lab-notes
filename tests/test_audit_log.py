@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from datetime import date
 from pathlib import Path
 import subprocess
@@ -263,6 +264,31 @@ class AuditLogTests(unittest.TestCase):
                 self.assert_cli_status("FAIL")
                 self.write_claim(text, kind=kind, state=state)
                 self.assert_cli_status("PASS")
+
+    def test_cli_lifecycle_phrases_require_matching_receipts(self):
+        for kind, state, text in (
+            ("deployment", "deployed", "The candidate was rolled out to production."),
+            ("deployment", "deployed", "The candidate went to production."),
+            ("release", "shipped", "The candidate is now available to users."),
+            ("deployment", "deployed", "The candidate was ROLLED  OUT to production."),
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
+                self.write_claim(text, kind=kind, state=state)
+                self.assert_cli_status("PASS")
+
+    def test_candidate_negative_lifecycle_phrases_pass_only_as_whole_assertions(self):
+        for text in (
+            "The candidate was not rolled out.",
+            "Nothing went to production.",
+            "It is not yet available to users.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assertEqual(self.audit()["status"], "PASS")
+                self.write_claim(text + " Actually it was.")
+                self.assert_failure()
 
     def test_cli_lifecycle_nouns_require_matching_receipts(self):
         for kind, state, noun in (
@@ -724,6 +750,73 @@ class AuditLogTests(unittest.TestCase):
             with self.subTest(style=style):
                 (self.root / "README.md").write_text(content, encoding="utf-8")
                 self.assert_failure()
+
+    def test_image_inside_link_does_not_suppress_outer_surface(self):
+        for content in (
+            "[![badge](badge.svg)](latest.md)",
+            '[![badge](badge.svg "badge")](latest.md "mention [archive]")',
+            "[![badge][icon]](latest.md)\n\n[icon]: badge.svg\n",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual([error["code"] for error in result["errors"]],
+                                 ["BROKEN_SITE_LINK"], result)
+                self.assertEqual(result["errors"][0]["surface"], "latest")
+                target = self.root / "latest.md"
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     ["latest.md"])
+                    self.assertEqual(result["site_surfaces"]["archive"]["status"], "NOT_PRESENT")
+                finally:
+                    target.unlink()
+
+    def test_raw_html_blocks_do_not_declare_markdown_surfaces(self):
+        for content in (
+            "<!-- [latest](latest.md) -->",
+            "<!--\n[latest](latest.md)\n\n[latest]: latest.md\n-->",
+            "<script>\n[latest](latest.md)\n</script>",
+            "<script>\n</script >\n[latest](latest.md)\n</script>",
+            "<SCRIPT type=\"text/javascript\">\n[latest](latest.md)\n</SCRIPT>",
+            "<style>\n[latest](latest.md)\n</style>",
+            "<pre>\n[latest](latest.md)\n</pre>",
+            "<textarea>\n[latest](latest.md)\n</textarea>",
+            "<?processing\n[latest](latest.md)\n?>",
+            "<!DOCTYPE html\n[latest](latest.md)>",
+            "<![CDATA[\n[latest](latest.md)\n]]>",
+            "<div>\n[latest](latest.md)\n</div>",
+            "<custom-element>\n[latest](latest.md)\n</custom-element>",
+            "> <!--\n> [latest](latest.md)\n> -->",
+            "- <script>\n  [latest](latest.md)\n  </script>",
+        ):
+            with self.subTest(content=content):
+                readme = self.root / "README.md"
+                readme.write_text(content + "\n\nAfter the block.\n", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+                readme.write_text(content + "\n\n[archive](archive.md)\n", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual([(error["code"], error.get("surface"))
+                                  for error in result["errors"]],
+                                 [("BROKEN_SITE_LINK", "archive")], result)
+
+    def test_raw_html_and_code_blocks_do_not_interrupt_each_other(self):
+        for content in (
+            "```html\n<!--\n```\n[latest](latest.md)",
+            "<script>\n```\n</script>\n[latest](latest.md)",
+            "`<script>`\n[latest](latest.md)",
+            "Paragraph\n<custom-element>\n[latest](latest.md)",
+            "<![cdata[\n[latest](latest.md)\n]]>",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual([error["code"] for error in result["errors"]],
+                                 ["BROKEN_SITE_LINK"], result)
 
     def test_rendered_surface_link_forms_are_checked(self):
         readme = self.root / "README.md"
@@ -1188,6 +1281,70 @@ class AuditLogTests(unittest.TestCase):
             with self.subTest(surface=name):
                 self.assertEqual(result["site_surfaces"][name]["status"], "NOT_PRESENT")
                 self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+
+    def test_external_autolink_surfaces_are_reported_without_fetching(self):
+        targets = {
+            "latest": "https://example.invalid/latest/",
+            "archive": "https://example.invalid/archive/",
+            "feed": "https://example.invalid/feed.xml",
+            "sitemap": "https://example.invalid/sitemap.xml",
+        }
+        (self.root / "README.md").write_text(
+            "\n".join(f"<{target}>" for target in targets.values()), encoding="utf-8")
+        with mock.patch("socket.socket", side_effect=AssertionError("Network access forbidden")) as socket_call, \
+                mock.patch("urllib.request.urlopen", side_effect=AssertionError("Fetch forbidden")) as fetch_call:
+            result = self.audit()
+        socket_call.assert_not_called()
+        fetch_call.assert_not_called()
+        self.assertEqual(result["status"], "PASS", result)
+        for name, target in targets.items():
+            with self.subTest(surface=name):
+                self.assertEqual(result["site_surfaces"][name].get("external_links"), [target])
+                self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+
+    def test_literal_or_invalid_autolinks_are_not_surface_links(self):
+        target = "https://example.invalid/latest/"
+        for content in (
+            f"`<{target}>`", f"```\n<{target}>\n```", f"    <{target}>",
+            f"<!-- <{target}> -->", f"<script>\n<{target}>\n</script>",
+            f"\\<{target}>", f'<{target} "title">', "<latest.md>",
+            f"![<{target}>](badge.svg)",
+            f"![<{target}>][icon]\n\n[icon]: badge.svg",
+            f'[outer](https://example.invalid "<{target}>")',
+            f'[outer][ref]\n\n[ref]: https://example.invalid "<{target}>"',
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertNotIn("external_links", result["site_surfaces"]["latest"])
+
+    def test_decoded_citation_escapes_are_rejected_before_filesystem_probes(self):
+        original_is_symlink = Path.is_symlink
+        for href in (
+            "C%3A%5Cprobe-outside%5Cchecks.json#result",
+            "%5C%5Creview-probe.invalid%5Cshare%5Cchecks.json#result",
+            "%2F%2Freview-probe.invalid%2Fshare%2Fchecks.json#result",
+            "%5Cprobe-outside%5Cchecks.json#result",
+            "C%3Achecks.json#result",
+            "%2Fprobe-outside%2Fchecks.json#result",
+            "..%2F..%2Foutside.json#result",
+        ):
+            with self.subTest(href=href):
+                self.write_log([self.row(href=href)])
+                outside_probes = []
+
+                def guarded_is_symlink(path):
+                    if not Path(os.path.abspath(path)).is_relative_to(self.root):
+                        outside_probes.append(str(path))
+                        return False
+                    return original_is_symlink(path)
+
+                with mock.patch.object(type(self.root), "is_symlink", guarded_is_symlink):
+                    result = self.audit()
+                self.assert_failure(result)
+                self.assertEqual(outside_probes, [], result)
+                self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]])
 
     def test_source_path_cannot_escape_root(self):
         outside = self.fixture / "outside.json"

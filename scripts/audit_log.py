@@ -7,7 +7,7 @@ import json
 import os
 import re
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from urllib.parse import unquote, urlsplit
 
 
@@ -37,11 +37,14 @@ LIFECYCLE_FORMS = {
                   "installation", "installations"),
     "deployed": ("deploy", "deploys", "deployed", "deploying",
                  "deployment", "deployments", "redeploy", "redeploys",
-                 "redeployed", "redeploying", "redeployment", "redeployments"),
+                 "redeployed", "redeploying", "redeployment", "redeployments",
+                 "roll out", "rolls out", "rolled out", "rolling out", "rollout",
+                 "go to production", "goes to production", "went to production",
+                 "gone to production", "going to production"),
     "served": ("serve", "serves", "served", "serving", "live"),
     "shipped": ("ship", "ships", "shipped", "shipping",
                 "release", "releases", "released", "releasing",
-                "launch", "launches", "launched", "launching"),
+                "launch", "launches", "launched", "launching", "available to users"),
     "published": ("publish", "publishes", "published", "publishing",
                   "publication", "publications", "republish", "republishes",
                   "republished", "republishing"),
@@ -50,7 +53,8 @@ LIFECYCLE_ALIASES = {
     word: state for state, words in LIFECYCLE_FORMS.items() for word in words
 }
 LIFECYCLE_PATTERN = "|".join(
-    re.escape(word) for word in sorted(LIFECYCLE_ALIASES, key=len, reverse=True)
+    r"\s+".join(re.escape(part) for part in word.split())
+    for word in sorted(LIFECYCLE_ALIASES, key=len, reverse=True)
 )
 RELEASE_WORDS = re.compile(rf"\b({LIFECYCLE_PATTERN})\b", re.I)
 # Exempt only a whole, narrowly defined negative assertion, never a clause.
@@ -62,6 +66,18 @@ NEGATED_RELEASE = re.compile(
 )
 MAX_JSON_DEPTH = 64
 MARKDOWN_TITLE = r'''(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\))'''
+HTML_BLOCK_TAGS = (
+    "address|article|aside|base|basefont|blockquote|body|caption|center|col|"
+    "colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|"
+    "form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|"
+    "menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|"
+    "table|tbody|td|tfoot|th|thead|title|tr|track|ul"
+)
+HTML_TAG = (
+    r"(?:</[A-Za-z][A-Za-z0-9-]*\s*>|<[A-Za-z][A-Za-z0-9-]*"
+    r'''(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*/?>)'''
+)
+AUTOLINK = re.compile(r"<([A-Za-z][A-Za-z0-9+.-]{1,31}:[^<>\x00-\x20]*)>")
 
 
 class AuditError(ValueError):
@@ -310,13 +326,58 @@ def markdown_reference_target(content, label, end, references):
     return references.get(" ".join(label.casefold().split()))
 
 
+def markdown_html_block_end(line, paragraph):
+    """Return an HTML block's terminator, or an empty pattern for a blank line."""
+    for opening, closing in (
+        (r"(?i:<(?:script|pre|style|textarea)(?=[\s>]|$))", r"</(?:script|pre|style|textarea)>"),
+        (r"<!--", r"-->"),
+        (r"<\?", r"\?>"),
+        (r"<![A-Z]", r">"),
+        (r"<!\[CDATA\[", r"\]\]>"),
+    ):
+        if re.match(r"^ {0,3}" + opening, line):
+            return closing
+    if re.match(rf"^ {{0,3}}</?(?:{HTML_BLOCK_TAGS})(?=[\s/>]|$)", line, re.I):
+        return ""
+    # A complete other tag cannot interrupt an existing paragraph.
+    if not paragraph and re.fullmatch(rf" {{0,3}}{HTML_TAG}[ \t]*", line):
+        return ""
+    return None
+
+
+def markdown_image_label(content, start):
+    prefix = content[:start]
+    return prefix.endswith("!") and (
+        (len(prefix[:-1]) - len(prefix[:-1].rstrip("\\"))) % 2 == 0
+    )
+
+
+def markdown_has_inner_link(content, references):
+    """Images are allowed inside links; an actual nested link prevents one."""
+    image_end = 0
+    for start, label, end in markdown_labels(content, include_nested=True):
+        if start < image_end:
+            continue
+        inline = markdown_inline_link(content, end)
+        reference = markdown_reference_target(content, label, end, references)
+        if inline is None and reference is None:
+            continue
+        if not markdown_image_label(content, start):
+            return True
+        image_end = inline[1] if inline is not None else end
+        if reference is not None and content[end:end + 1] == "[":
+            image_end = markdown_label(content, end)[1]
+    return False
+
+
 def markdown_targets(content):
-    """Read inline/reference links outside fenced, indented, and inline code."""
+    """Read inline/reference links and autolinks outside code and HTML blocks."""
     prose = []
     fence = None
     paragraph = False
     definition_continuation = False
     list_indents = []
+    html_end = None
     for line in content.splitlines():
         quote = re.match(r"^ {0,3}>[ \t]?", line)
         while quote is not None:
@@ -364,6 +425,12 @@ def markdown_targets(content):
                 fence = None
                 paragraph = False
             continue
+        if html_end is not None:
+            if (not html_end and not line.strip()) or (html_end and re.search(html_end, line, re.I)):
+                html_end = None
+            prose.append("")
+            paragraph = False
+            continue
         if marker:
             prose.append("")
             fence = marker[1]
@@ -373,6 +440,13 @@ def markdown_targets(content):
             paragraph = False
             continue
         if line.expandtabs(4).startswith("    ") and not (paragraph or continuation):
+            continue
+        html_end = markdown_html_block_end(line, paragraph)
+        if html_end is not None:
+            if html_end and re.search(html_end, line, re.I):
+                html_end = None
+            prose.append("")
+            paragraph = False
             continue
         prose.append(line)
         # Indented code cannot interrupt a paragraph. Headings, thematic breaks,
@@ -424,22 +498,43 @@ def markdown_targets(content):
             continue
         label_text = prose[label_start + 1:label_end - 1]
         # A rendered inner link prevents the outer link (and its title) forming.
-        if any(markdown_inline_link(label_text, end) is not None
-               or markdown_reference_target(label_text, label, end, references) is not None
-               for _, label, end in markdown_labels(label_text, include_nested=True)):
+        if markdown_has_inner_link(label_text, references):
             continue
         target, end = link
         targets.add(target)
+        if markdown_image_label(prose, label_start):
+            # Image alt text renders no nested links or autolinks.
+            for index in range(label_start + 1, label_end - 1):
+                if visible[index] != "\n":
+                    visible[index] = " "
         # Keep '(' so the reference pass cannot reinterpret an inline link.
         for index in range(label_end + 1, end):
             if visible[index] != "\n":
                 visible[index] = " "
     prose = "".join(visible)
     # An unresolved outer label can contain a rendered reference link.
-    for _, label, end in markdown_labels(prose, include_nested=True):
+    for start, label, end in markdown_labels(prose, include_nested=True):
+        if visible[start] != "[":
+            continue
         target = markdown_reference_target(prose, label, end, references)
         if target is not None:
             targets.add(target)
+            if markdown_image_label(prose, start):
+                for index in range(start + 1, end - 1):
+                    if visible[index] != "\n":
+                        visible[index] = " "
+    prose = "".join(visible)
+    position = 0
+    while position < len(prose):
+        if prose[position] == "\\":
+            position += 2
+            continue
+        autolink = AUTOLINK.match(prose, position)
+        if autolink is not None:
+            targets.add(autolink[1])
+            position = autolink.end()
+        else:
+            position += 1
     return sorted(targets)
 
 
@@ -493,7 +588,7 @@ def audit_log(log_path, evidence_path, repo_root=None):
               "site_surfaces": {}, "limitations": [
                   "Offline correspondence only; supplied receipts are not independently authenticated.",
                   "No runtime, publication, remote links, or prose-quality verification.",
-                  "Surface link checks cover inline/reference README Markdown, not HTML anchors.",
+                  "Surface link checks cover inline/reference README Markdown and autolinks, not HTML anchors.",
               ]}
 
     def error(code, message, line=None):
@@ -592,13 +687,20 @@ def audit_log(log_path, evidence_path, repo_root=None):
                     raise AuditError("Citation must link to a local source fact")
                 # Markdown citations are relative to the log; normalize their ../ before
                 # applying the repository boundary and symlink checks.
-                link_path = log.parent / unquote(parsed.path)
+                decoded_path = unquote(parsed.path)
+                if Path(decoded_path).anchor or PureWindowsPath(decoded_path).anchor:
+                    raise AuditError("Citation must use a repository-relative path")
+                link_path = log.parent / decoded_path
+                link_relative = Path(os.path.abspath(link_path))
+                if not link_relative.is_relative_to(root):
+                    raise AuditError("Path must be inside the repository")
                 current = log.parent
-                for part in Path(unquote(parsed.path)).parts:
+                for part in Path(decoded_path).parts:
                     current = current / part
+                    if not Path(os.path.abspath(current)).is_relative_to(root):
+                        raise AuditError("Path must be inside the repository")
                     if current.is_symlink():
                         raise AuditError("Symlink citations are not allowed")
-                link_relative = Path(os.path.abspath(link_path))
                 if contained_path(root, link_relative) != source_path:
                     raise AuditError("Citation target does not match source descriptor")
                 fact = receipt["facts"].get(fact_id)
@@ -619,10 +721,10 @@ def audit_log(log_path, evidence_path, repo_root=None):
                     raise AuditError("Claim text and citation labels must be printable ASCII without markup delimiters")
                 negative_assertion = (receipt["kind"] == "candidate_test"
                                       and NEGATED_RELEASE.fullmatch(text) is not None)
-                if (any(LIFECYCLE_ALIASES[word.lower()] != state
+                if (any(LIFECYCLE_ALIASES[" ".join(word.lower().split())] != state
                         for word in RELEASE_WORDS.findall(source_id))
                         or (not negative_assertion
-                            and any(LIFECYCLE_ALIASES[word.lower()] != state
+                            and any(LIFECYCLE_ALIASES[" ".join(word.lower().split())] != state
                                     for word in RELEASE_WORDS.findall(text)))):
                     raise AuditError("Release wording requires its own matching lifecycle receipt")
                 result["source_map"].append({
