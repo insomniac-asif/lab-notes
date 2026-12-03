@@ -90,6 +90,16 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "We promote to production.",
         "The pipeline promotes to production.",
         "We are promoting to production.",
+        "The candidate was pushed to production.",
+        "The candidate was put into production.",
+        "The candidate moved into production.",
+        "The candidate is now in production.",
+        "The candidate went into production.",
+        "The candidate has gone into production.",
+        "The pipeline pushes to production.",
+        "We are putting into production.",
+        "The candidate moves into production.",
+        "The candidate is going into production.",
     )),
     ("release", "shipped", (
         "The candidate was launched to users.",
@@ -105,6 +115,14 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "The candidate hit general availability.",
         "The candidate hits general availability today.",
         "The candidate is hitting general availability.",
+        "The candidate achieved general availability.",
+        "The candidate attained general availability.",
+        "General availability was achieved.",
+        "General availability has been attained.",
+        "The candidate achieves general availability.",
+        "The candidate attains general availability.",
+        "The candidate is achieving general availability.",
+        "The candidate is attaining general availability.",
     )),
 )
 NEGATIVE_LIFECYCLE_OUTCOMES = (
@@ -489,6 +507,15 @@ class AuditLogTests(unittest.TestCase):
             "The candidate did not hit general availability.",
             "The candidate did not enter production.",
             "The candidate was not promoted to production.",
+            "The candidate did not achieve general availability.",
+            "The candidate did not attain general availability.",
+            "General availability was not achieved.",
+            "General availability has never been attained.",
+            "The candidate was not pushed to production.",
+            "The candidate was not put into production.",
+            "The candidate did not move into production.",
+            "The candidate is not yet in production.",
+            "The candidate did not go into production.",
         ):
             for kind, status, state in (
                 ("candidate_test", "actual", "candidate"),
@@ -1187,6 +1214,70 @@ class AuditLogTests(unittest.TestCase):
                 result = self.audit()
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_cli_commented_surface_links_are_ignored(self):
+        for content in (
+            "<!-- [latest](latest.md) -->\n",
+            "<!--\n[latest](latest.md)\n-->\n",
+            "Read <!-- [latest](latest.md) --> the notes.\n",
+            "<!-- [latest]\n\n[latest]: latest.md\n-->\n",
+            "[latest]\n\n<!-- [latest]: latest.md -->\n",
+            "<!-- [latest] -->\n\n[latest]: latest.md\n",
+            "> <!--\n> [latest](latest.md)\n> -->\n",
+            "- <!--\n  [latest](latest.md)\n  -->\n",
+            "<!--\n[latest](latest.md)\n",
+            "<!--\n```\n[latest](latest.md)\n-->\n",
+            "<!-- hidden --> [latest](latest.md)\n",
+            "<!-- hidden -->\n    [latest](latest.md)\n",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.assert_cli_status("PASS")
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+                self.assertNotIn("links", result["site_surfaces"]["latest"])
+
+    def test_cli_visible_surface_links_survive_comments_and_code_examples(self):
+        target = self.root / "latest.md"
+        for content in (
+            "<!-- hidden -->\n\n[latest](latest.md)\n",
+            "[latest](latest.md) <!-- hidden -->\n",
+            "Read <!-- hidden --> [latest](latest.md)\n",
+            "<!-- [latest]: missing.md -->\n\n[latest]\n\n[latest]: latest.md\n",
+            "`<!--` [latest](latest.md)\n",
+            "```\n<!--\n```\n\n[latest](latest.md)\n",
+            "    <!--\n\n[latest](latest.md)\n",
+            "Read <!-- ` --> [latest](latest.md) `example`\n",
+            "Read <!-- unfinished [latest](latest.md)\n",
+            "\\<!-- [latest](latest.md) -->\n",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                self.assert_cli_status("FAIL", error_code="BROKEN_SITE_LINK")
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.assert_cli_status("PASS")
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     ["latest.md"])
+                finally:
+                    target.unlink()
+
+    def test_cli_comment_markers_in_link_destinations_are_literal(self):
+        destination = "latest.md?<!--literal-->"
+        target = self.root / "latest.md"
+        for content in (
+            f"[latest]({destination})\n",
+            f"[latest]\n\n[latest]: {destination}\n",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                self.assert_cli_status("FAIL", error_code="BROKEN_SITE_LINK")
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.assert_cli_status("PASS")
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     [destination])
+                finally:
+                    target.unlink()
 
     def test_indented_paragraph_continuation_is_not_a_code_block(self):
         for paragraph in ("Read the latest work at", "===", "--"):

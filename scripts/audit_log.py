@@ -52,7 +52,13 @@ LIFECYCLE_ALIASES = {
     for prefix in (("",) if state == "served" else ("", "re", "pre"))
     for word in words
 }
-NEGATIVE_LIVE_PREDICATE = r"(?:is|are|was|were|be|been) (?:not(?: yet)?|never) (?:now )?live"
+NEGATIVE_DEPLOYMENT_PREDICATE = (
+    r"(?:is|are|was|were|be|been) (?:not(?: yet)?|never) (?:now )?(?:live|in production)"
+)
+NEGATIVE_AVAILABILITY_PREDICATE = (
+    r"general +availability +(?:(?:is|was|be|been) +(?:not(?: +yet)?|never)"
+    r"|(?:has|have|had) +(?:not(?: +yet)?|never) +been) +(?:achieved|attained)"
+)
 LIFECYCLE_PATTERNS = {
     state: "|".join(re.escape(word) for word in
                     sorted(LIFECYCLE_ALIASES, key=len, reverse=True)
@@ -67,11 +73,18 @@ LIFECYCLE_PATTERNS["deployed"] += (
     r"|(?:re|pre)?roll(?:s|ed|ing)?[ -]+out"
     r"|enter(?:s|ed|ing)? +production"
     r"|promot(?:e|es|ed|ing) +to +production"
-    + "|" + NEGATIVE_LIVE_PREDICATE
+    r"|push(?:es|ed|ing)? +to +production"
+    r"|put(?:s|ting)? +into +production"
+    r"|mov(?:e|es|ed|ing) +into +production"
+    r"|(?:go(?:es|ing)?|went|gone) +into +production"
+    r"|(?:is|are|was|were|be|been) +(?:now +)?in +production"
+    + "|" + NEGATIVE_DEPLOYMENT_PREDICATE
 )
 LIFECYCLE_PATTERNS["shipped"] += (
-    r"|(?:reach(?:es|ed|ing)?|hit(?:s|ting)?) +general +availability"
+    r"|(?:reach(?:es|ed|ing)?|hit(?:s|ting)?|achiev(?:e|es|ed|ing)|attain(?:s|ed|ing)?) +general +availability"
+    r"|general +availability +(?:(?:has|have|had) +)?(?:is|was|be|been) +(?:achieved|attained)"
     r"|(?:is|are|was|were|be|been|becom(?:e|es|ing)|became|made) +generally +available"
+    + "|" + NEGATIVE_AVAILABILITY_PREDICATE
 )
 LIFECYCLE_PATTERN = "|".join(LIFECYCLE_PATTERNS.values())
 RELEASE_WORDS = re.compile(
@@ -94,7 +107,8 @@ NEGATED_RELEASE = re.compile(
     r"(?:(?:nothing(?: was)?|not(?: yet)?|never|"
     r"(?:it|the (?:candidate|fixture)) (?:was|is|did) not(?: yet)?) "
     rf"(?:{LIFECYCLE_PATTERN})|{NEGATED_OUTCOME_ASSERTION}"
-    rf"|(?:it|the (?:candidate|fixture)) {NEGATIVE_LIVE_PREDICATE})[.!]",
+    rf"|(?:it|the (?:candidate|fixture)) {NEGATIVE_DEPLOYMENT_PREDICATE}"
+    rf"|{NEGATIVE_AVAILABILITY_PREDICATE})[.!]",
     re.I,
 )
 # Detect direct negative clauses even when they are not the whole claim.
@@ -102,7 +116,8 @@ NEGATIVE_LIFECYCLE = re.compile(
     r"\b(?:(?:nothing(?: was)?|no|not(?: yet)?|never|"
     r"(?:was|is|were|are|did|does|do)n't|(?:has|have|had)n't been) "
     rf"(?:{LIFECYCLE_PATTERN})|(?:{LIFECYCLE_PATTERN}) {NEGATIVE_OUTCOME}"
-    rf"|{NEGATIVE_LIVE_PREDICATE}|unreleased|uninstalled|undeployed|unpublished)\b",
+    rf"|{NEGATIVE_DEPLOYMENT_PREDICATE}|{NEGATIVE_AVAILABILITY_PREDICATE}"
+    rf"|unreleased|uninstalled|undeployed|unpublished)\b",
     re.I,
 )
 MAX_JSON_DEPTH = 64
@@ -270,11 +285,41 @@ def markdown_labels(content, include_nested=False):
             position += 1
 
 
-def markdown_without_code_spans(content):
-    """Hide complete backtick code spans while retaining their line breaks."""
+def markdown_without_inline_code_and_comments(content):
+    """Hide code spans and complete HTML comments, retaining their line breaks."""
     visible = list(content)
+    label_ends = {end: start for start, _, end in markdown_labels(content, include_nested=True)}
     position = 0
     while position < len(content):
+        if content[position] == "\\":
+            position += 2
+            continue
+        # Destinations and titles are literal even if they contain comment markers.
+        if position in label_ends and (content[position] == "(" or (
+                content[position] == ":" and markdown_definition_prefix(content, label_ends[position]))):
+            start = position + 1
+            start += re.match(r"[ \t]*(?:\n[ \t]*)?", content[start:]).end()
+            destination = markdown_destination(content, start)
+            if destination is not None:
+                end = destination[1]
+                if content[position] == ":" and markdown_definition_tail(content, end):
+                    position = content.find("\n", end)
+                    if position < 0:
+                        position = len(content)
+                    continue
+                tail = re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', content[end:])
+                if content[position] == "(" and tail is not None:
+                    position = end + tail.end()
+                    continue
+        if content.startswith("<!--", position):
+            closing = content.find("-->", position + 4)
+            if closing >= 0:
+                end = closing + 3
+                for index in range(position, end):
+                    if visible[index] != "\n":
+                        visible[index] = " "
+                position = end
+                continue
         if content[position] != "`":
             position += 1
             continue
@@ -318,7 +363,7 @@ def markdown_definition_tail(content, start):
 
 
 def markdown_targets(content):
-    """Read inline/reference links outside fenced, indented, and inline code."""
+    """Read inline/reference links outside code and HTML comments."""
     prose = []
     fence = None
     fence_indent = 0
@@ -326,6 +371,8 @@ def markdown_targets(content):
     definition_continuation = False
     list_indents = []
     previous_quote_depth = 0
+    comment = False
+    comment_indent = comment_quote_depth = 0
     for line in content.splitlines():
         quote_depth = 0
         quote = re.match(r"^ {0,3}>[ \t]?", line)
@@ -342,6 +389,8 @@ def markdown_targets(content):
             while list_indents and indentation < list_indents[-1]:
                 list_indents.pop()
         container_indent = list_indents[-1] if list_indents else 0
+        if comment and (container_indent < comment_indent or quote_depth < comment_quote_depth):
+            comment = False
         if fence is not None and container_indent < fence_indent:
             fence = None
             paragraph = False
@@ -351,7 +400,7 @@ def markdown_targets(content):
         item = re.match(r"^ {0,3}(?:[-+*]|\d{1,9}[.)])( +)(?=\S)", line)
         thematic = re.fullmatch(
             r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
-        if fence is None and item is not None and thematic is None:
+        if fence is None and not comment and item is not None and thematic is None:
             padding = len(item[1])
             content_start = item.end() - padding + (padding if padding <= 4 else 1)
             list_indents.append(container_indent + content_start)
@@ -365,6 +414,15 @@ def markdown_targets(content):
                     and not line[marker.end():].strip()):
                 fence = None
                 paragraph = False
+            continue
+        # Block comments consume their closing line and cannot start in code.
+        if comment or re.match(r"^ {0,3}<!--", line):
+            if not comment:
+                comment_indent = list_indents[-1] if list_indents else 0
+                comment_quote_depth = quote_depth
+            comment = "-->" not in line
+            prose.append("")
+            paragraph = False
             continue
         if marker:
             prose.append("")
@@ -393,7 +451,7 @@ def markdown_targets(content):
             or re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
             or (paragraph and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line))
         )
-    prose = markdown_without_code_spans("\n".join(prose))
+    prose = markdown_without_inline_code_and_comments("\n".join(prose))
     targets = set()
     references = {}
     labels = list(markdown_labels(prose))
