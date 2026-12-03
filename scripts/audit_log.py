@@ -6,6 +6,8 @@ import json
 import os
 import re
 from datetime import date
+from html import unescape as html_unescape
+from html.entities import html5
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -159,6 +161,17 @@ def markdown_destination(content, start):
                 target.append(following)
                 position += 2
                 continue
+        if char == "&":
+            entity = re.match(
+                r"&(?:#[xX][0-9A-Fa-f]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,31});",
+                content[position:],
+            )
+            if entity is not None:
+                value = entity[0]
+                target.append(html_unescape(value) if value.startswith("&#")
+                              else html5.get(value[1:], value))
+                position += entity.end()
+                continue
         if angled:
             if char == ">":
                 return "".join(target), position + 1
@@ -215,6 +228,22 @@ def markdown_labels(content):
             position += 1
 
 
+def markdown_paragraph_tail(lines, number, start):
+    """Limit inline constructs to the current paragraph or ATX heading."""
+    if re.match(r"^ {0,3}#{1,6}(?:[ \t]|$)", lines[number]):
+        return lines[number][start:]
+    # Block starts can end a paragraph without a blank line. Indents, empty
+    # list items, and lists starting after 1 cannot interrupt a paragraph.
+    return re.split(
+        r"\n(?:[ \t]*(?:\n|$)| {0,3}(?:"
+        r"#{1,6}(?:[ \t]|$)|>|<!--|(?:[-+*]|1[.)])[ \t]+\S|"
+        r"(?:=+|-+)[ \t]*$|"
+        r"(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})$|"
+        r"`{3,}[^`\n]*$|~{3,}))",
+        "\n".join(lines[number:])[start:], maxsplit=1, flags=re.M,
+    )[0]
+
+
 def markdown_targets(content):
     """Read inline/reference links and URI autolinks outside code and comments."""
     prose = []
@@ -222,24 +251,34 @@ def markdown_targets(content):
     paragraph = False
     reference_pending = False
     in_comment = False
+    code_end = None
     lines = content.splitlines()
     for number, line in enumerate(lines):
-        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
-        if fence is not None:
-            if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
-                    and not line[marker.end():].strip()):
-                fence = None
-                paragraph = False
-            continue
-        if marker and not in_comment:
-            fence = marker[1]
-            reference_pending = False
-            continue
-        if (not in_comment and line.expandtabs(4).startswith("    ")
-                and not paragraph and not reference_pending):
-            continue
-        visible = []
         position = 0
+        has_code = code_end is not None
+        if has_code:
+            if number < code_end[0]:
+                prose.append("")
+                continue
+            position = code_end[1]
+            code_end = None
+        else:
+            marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+            if fence is not None:
+                if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
+                        and not line[marker.end():].strip()):
+                    fence = None
+                    paragraph = False
+                continue
+            if (marker and not in_comment
+                    and (marker[1][0] == "~" or "`" not in line[marker.end():])):
+                fence = marker[1]
+                reference_pending = False
+                continue
+            if (not in_comment and line.expandtabs(4).startswith("    ")
+                    and not paragraph and not reference_pending):
+                continue
+        visible = [" "] if has_code else []
         while position < len(line):
             if in_comment:
                 end = line.find("-->", position)
@@ -248,29 +287,35 @@ def markdown_targets(content):
                 in_comment = False
                 position = end + 3
                 continue
-            # Code spans open and close with whole backtick runs of equal length.
-            token = re.search(r"\\.|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|<!--", line[position:])
+            token = re.search(r"\\.|`+|<!--", line[position:])
             if token is None:
                 visible.append(line[position:])
                 break
             visible.append(line[position:position + token.start()])
-            if token[0] == "<!--":
-                start = position + token.start()
+            start = position + token.start()
+            if token[0].startswith("`"):
+                tail = markdown_paragraph_tail(lines, number, start)
+                # Only a whole backtick run of equal length closes the span;
+                # backslashes inside the span do not escape a closing run.
+                closing = re.search(r"(?<!`)" + re.escape(token[0]) + r"(?!`)",
+                                    tail[len(token[0]):])
+                if closing is None:
+                    visible.append(token[0])
+                else:
+                    span = tail[:len(token[0]) + closing.end()]
+                    visible.append(" ")
+                    has_code = True
+                    if "\n" in span:
+                        code_end = (number + span.count("\n"), len(span.rsplit("\n", 1)[1]))
+                        break
+                    position = start + len(span)
+                    continue
+            elif token[0] == "<!--":
                 if re.fullmatch(r" {0,3}", line[:start]):
                     # HTML comment blocks may continue to the end of the file.
                     in_comment = True
                 else:
-                    # Inline comments must be complete within their paragraph.
-                    # Block starts can end it even without a blank line. Indents,
-                    # empty list items, and lists starting after 1 cannot do so.
-                    tail = re.split(
-                        r"\n(?:[ \t]*(?:\n|$)| {0,3}(?:"
-                        r"#{1,6}(?:[ \t]|$)|>|(?:[-+*]|1[.)])[ \t]+\S|"
-                        r"(?:=+|-+)[ \t]*$|"
-                        r"(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})$|"
-                        r"`{3,}[^`\n]*$|~{3,}))",
-                        "\n".join(lines[number:])[start:], maxsplit=1, flags=re.M,
-                    )[0]
+                    tail = markdown_paragraph_tail(lines, number, start)
                     inline = re.match(r"<!---?>|<!--(?:[^-]|-[^-]|--[^>])*-->", tail)
                     if inline is None:
                         visible.append(token[0])
@@ -283,7 +328,7 @@ def markdown_targets(content):
                 visible.append(token[0])
             position += token.end()
         line = "".join(visible)
-        if not line.strip():
+        if not line.strip() and not has_code:
             prose.append("")
             paragraph = reference_pending = False
             continue

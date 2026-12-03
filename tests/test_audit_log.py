@@ -750,6 +750,40 @@ class AuditLogTests(unittest.TestCase):
         (self.root / "README.md").write_text("[latest](latest/(missing).md)", encoding="utf-8")
         self.assert_failure()
 
+    def test_character_reference_surface_destinations_fail_when_missing(self):
+        for target in ("feed&period;xml", "feed&#46;xml", "feed&#x2e;xml", "&#102;eed.xml"):
+            for content in (f"[feed]({target})", f"[feed](<{target}>)",
+                            f"[feed][target]\n\n[target]: {target}"):
+                with self.subTest(content=content):
+                    (self.root / "README.md").write_text(content, encoding="utf-8")
+                    result = self.audit()
+                    self.assert_failure(result)
+                    self.assertIn({"code": "BROKEN_SITE_LINK", "surface": "feed"}, [
+                        {"code": error["code"], "surface": error.get("surface")}
+                        for error in result["errors"]
+                    ])
+
+    def test_character_reference_surface_destinations_pass_when_present(self):
+        (self.root / "feed.xml").write_text("Synthetic feed.\n", encoding="utf-8")
+        for target in ("feed&period;xml", "feed&#46;xml", "feed&#x2E;xml", "&#x66;eed.xml"):
+            for content in (f"[feed]({target})", f"[feed](<{target}>)",
+                            f"[feed][target]\n\n[target]: {target}"):
+                with self.subTest(content=content):
+                    (self.root / "README.md").write_text(content, encoding="utf-8")
+                    result = self.audit()
+                    self.assertEqual(result["status"], "PASS", result)
+                    self.assertEqual(result["errors"], [], result)
+                    self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+
+    def test_escaped_incomplete_and_once_decoded_references_do_not_make_surface_links(self):
+        for target in (r"feed\&#46;xml", "feed&periodxml", "feed&#46xml",
+                       "feed&#x2exml", "feed&amp;#46;xml", "feed&unknown;xml"):
+            with self.subTest(target=target):
+                (self.root / "README.md").write_text(f"[feed]({target})", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
     def test_missing_reference_style_surface_targets_fail(self):
         for style, content in (
             ("full", "[Read latest][destination]\n\n[destination]: latest.md\n"),
@@ -975,6 +1009,70 @@ class AuditLogTests(unittest.TestCase):
                 result = self.audit()
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_backtick_in_fence_info_does_not_hide_missing_surface_links(self):
+        for opener, closer in (("```bad`", "```"), ("````bad`info", "````"),
+                               ("   ```bad`", "```")):
+            with self.subTest(opener=opener):
+                (self.root / "README.md").write_text(
+                    f"{opener}\n[feed](feed.xml)\n{closer}\n", encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_invalid_backtick_fence_links_pass_with_regular_target(self):
+        (self.root / "feed.xml").write_text("Synthetic feed.\n", encoding="utf-8")
+        (self.root / "README.md").write_text(
+            "```bad`\n[feed](feed.xml)\n```\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["feed"].get("links"), ["feed.xml"])
+
+    def test_tilde_fence_info_can_contain_backticks(self):
+        (self.root / "README.md").write_text(
+            "~~~bad`\n[feed](feed.xml)\n~~~\n", encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["feed"]["status"], "NOT_PRESENT")
+
+    def test_multiline_code_spans_hide_surface_link_examples(self):
+        for content in (
+            "`example\n[feed](feed.xml)\nend`",
+            "Example: ``example\n` [feed](feed.xml) ```\nend``",
+            "Example: ```example\n`` [feed](feed.xml) `\nend```",
+            "Example: `example\n<!-- [feed](feed.xml)\nend`",
+            "Example: `example\ntext <!-- [feed](feed.xml)\nend`",
+            "Example: `example\n<!-- hidden\nend` [feed](feed.xml)",
+            "Example: `example\n[feed](feed.xml)\nend\\`",
+            "`example\n[feed][target]\nend`\n\n[target]: feed.xml",
+            "`example\n<https://example.invalid/feed.xml>\nend`",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["errors"], [], result)
+                self.assertEqual(result["site_surfaces"]["feed"], {
+                    "status": "NOT_PRESENT", "ownership": "UNKNOWN",
+                })
+
+    def test_multiline_code_spans_cannot_hide_links_outside_their_paragraph(self):
+        for content in (
+            "Example: `\n\n[feed](feed.xml)\nend`",
+            "Example: ``\n[feed](feed.xml)\nend`",
+            "# Example: `\n[feed](feed.xml)\nend`",
+            "Example: `\n# Heading\n[feed](feed.xml)\nend`",
+            "Example: `\n<!-- hidden -->\n[feed](feed.xml)\nend`",
+            "Example: `\n~~~markdown\nexample\n~~~\n[feed](feed.xml)\nend`",
+            "Example: `\n```markdown\nexample\n```\n[feed](feed.xml)\nend`",
+            "`example\nend` [feed](feed.xml)",
+            "`example\nend`\n    [feed](feed.xml)",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assert_failure(result)
+                self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
 
     def test_mismatched_backticks_do_not_hide_missing_surface_links(self):
         for content in (
