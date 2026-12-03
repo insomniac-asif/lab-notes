@@ -57,7 +57,7 @@ NEGATIVE_DEPLOYMENT_PREDICATE = (
 )
 NEGATIVE_AVAILABILITY_PREDICATE = (
     r"general +availability +(?:(?:is|was|be|been) +(?:not(?: +yet)?|never)"
-    r"|(?:has|have|had) +(?:not(?: +yet)?|never) +been) +(?:achieved|attained)"
+    r"|(?:has|have|had) +(?:not(?: +yet)?|never) +been) +(?:reached|achieved|attained)"
 )
 LIFECYCLE_PATTERNS = {
     state: "|".join(re.escape(word) for word in
@@ -72,17 +72,18 @@ LIFECYCLE_PATTERNS["deployed"] += (
     r"|(?:is|are|was|were|be|been) +(?:now +)?live"
     r"|(?:re|pre)?roll(?:s|ed|ing)?[ -]+out"
     r"|enter(?:s|ed|ing)? +production"
-    r"|promot(?:e|es|ed|ing) +to +production"
-    r"|push(?:es|ed|ing)? +to +production"
-    r"|put(?:s|ting)? +into +production"
-    r"|mov(?:e|es|ed|ing) +into +production"
-    r"|(?:go(?:es|ing)?|went|gone) +into +production"
-    r"|(?:is|are|was|were|be|been) +(?:now +)?in +production"
+    r"|promot(?:e|es|ed|ing) +(?:to|into) +production"
+    r"|push(?:es|ed|ing)? +(?:to|into) +production"
+    r"|put(?:s|ting)? +(?:in|into) +production"
+    r"|mov(?:e|es|ed|ing) +(?:to|into) +production"
+    r"|(?:go(?:es|ing)?|went|gone) +(?:to|into) +production"
+    r"|(?:is|are|was|were|be|been) +(?:now +)?(?:running +)?in +production"
     + "|" + NEGATIVE_DEPLOYMENT_PREDICATE
 )
 LIFECYCLE_PATTERNS["shipped"] += (
-    r"|(?:reach(?:es|ed|ing)?|hit(?:s|ting)?|achiev(?:e|es|ed|ing)|attain(?:s|ed|ing)?) +general +availability"
-    r"|general +availability +(?:(?:has|have|had) +)?(?:is|was|be|been) +(?:achieved|attained)"
+    r"|(?:reach(?:es|ed|ing)?|hit(?:s|ting)?|achiev(?:e|es|ed|ing)|attain(?:s|ed|ing)?"
+    r"|becom(?:e|es|ing)|became|enter(?:s|ed|ing)?|graduat(?:e|es|ed|ing) +to) +general +availability"
+    r"|general +availability +(?:(?:has|have|had) +)?(?:is|was|be|been) +(?:reached|achieved|attained)"
     r"|(?:is|are|was|were|be|been|becom(?:e|es|ing)|became|made) +generally +available"
     + "|" + NEGATIVE_AVAILABILITY_PREDICATE
 )
@@ -102,10 +103,14 @@ NEGATED_OUTCOME_ASSERTION = (
     rf"(?:no (?:{LIFECYCLE_PATTERN}) {LIFECYCLE_OUTCOME}"
     rf"|(?:the )?(?:{LIFECYCLE_PATTERN}) {NEGATIVE_OUTCOME})"
 )
+NEGATIVE_AUXILIARY = (
+    r"(?:(?:is|are|was|were|did|does|do|has|have|had) +(?:not(?: +yet)?|never)"
+    r"|(?:is|are|was|were|did|does|do|has|have|had)n't(?: +yet)?)(?: +been)?"
+)
 # Exempt only a whole, narrowly defined negative assertion, never a clause.
 NEGATED_RELEASE = re.compile(
     r"(?:(?:nothing(?: was)?|not(?: yet)?|never|"
-    r"(?:it|the (?:candidate|fixture)) (?:was|is|did) not(?: yet)?) "
+    rf"(?:it|the (?:candidate|fixture)) (?:{NEGATIVE_AUXILIARY}|never)) "
     rf"(?:{LIFECYCLE_PATTERN})|{NEGATED_OUTCOME_ASSERTION}"
     rf"|(?:it|the (?:candidate|fixture)) {NEGATIVE_DEPLOYMENT_PREDICATE}"
     rf"|{NEGATIVE_AVAILABILITY_PREDICATE})[.!]",
@@ -113,8 +118,7 @@ NEGATED_RELEASE = re.compile(
 )
 # Detect direct negative clauses even when they are not the whole claim.
 NEGATIVE_LIFECYCLE = re.compile(
-    r"\b(?:(?:nothing(?: was)?|no|not(?: yet)?|never|"
-    r"(?:was|is|were|are|did|does|do)n't|(?:has|have|had)n't been) "
+    rf"\b(?:(?:nothing(?: was)?|no|not(?: yet)?|never|{NEGATIVE_AUXILIARY}) "
     rf"(?:{LIFECYCLE_PATTERN})|(?:{LIFECYCLE_PATTERN}) {NEGATIVE_OUTCOME}"
     rf"|{NEGATIVE_DEPLOYMENT_PREDICATE}|{NEGATIVE_AVAILABILITY_PREDICATE}"
     rf"|unreleased|uninstalled|undeployed|unpublished)\b",
@@ -362,8 +366,41 @@ def markdown_definition_tail(content, start):
     ) is not None
 
 
+def markdown_html_block_end(line, paragraph):
+    """Return the CommonMark raw HTML block's terminator, if it starts here."""
+    raw = re.match(r" {0,3}<(script|pre|style|textarea)(?=[ \t>]|$)", line, re.I)
+    if raw is not None:
+        return rf"</{raw[1]}>"
+    for start, end in (
+        (r" {0,3}<!--", r"-->"),
+        (r" {0,3}<\?", r"\?>"),
+        (r" {0,3}<![A-Z]", r">"),
+        (r" {0,3}<!\[CDATA\[", r"\]\]>"),
+    ):
+        if re.match(start, line):
+            return end
+    block_tags = (
+        "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|"
+        "dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|"
+        "frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|"
+        "nav|noframes|ol|optgroup|option|p|param|search|section|source|summary|table|"
+        "tbody|td|tfoot|th|thead|title|tr|track|ul"
+    )
+    if re.match(rf" {{0,3}}</?(?:{block_tags})(?=[ \t/>]|$)", line, re.I):
+        return r"^\s*$"
+    # Other complete tags form blocks only when they do not interrupt prose.
+    tag = r"[A-Za-z][A-Za-z0-9-]*"
+    opening = rf"<(?!(?i:script|pre|style|textarea)(?=[ \t/>])){tag}"
+    value = r'''(?:[^\s"'=<>`]+|'[^']*'|"[^"]*")'''
+    attribute = rf"[ \t]+[A-Za-z_:][A-Za-z0-9_.:-]*(?:[ \t]*=[ \t]*{value})?"
+    if not paragraph and re.fullmatch(
+            rf" {{0,3}}(?:{opening}(?:{attribute})*[ \t]*/?>|</{tag}[ \t]*>)[ \t]*", line):
+        return r"^\s*$"
+    return None
+
+
 def markdown_targets(content):
-    """Read inline/reference links outside code and HTML comments."""
+    """Read inline/reference links outside code and raw HTML blocks."""
     prose = []
     fence = None
     fence_indent = 0
@@ -371,8 +408,8 @@ def markdown_targets(content):
     definition_continuation = False
     list_indents = []
     previous_quote_depth = 0
-    comment = False
-    comment_indent = comment_quote_depth = 0
+    html_end = None
+    html_indent = html_quote_depth = 0
     for line in content.splitlines():
         quote_depth = 0
         quote = re.match(r"^ {0,3}>[ \t]?", line)
@@ -389,8 +426,8 @@ def markdown_targets(content):
             while list_indents and indentation < list_indents[-1]:
                 list_indents.pop()
         container_indent = list_indents[-1] if list_indents else 0
-        if comment and (container_indent < comment_indent or quote_depth < comment_quote_depth):
-            comment = False
+        if html_end is not None and (container_indent < html_indent or quote_depth < html_quote_depth):
+            html_end = None
         if fence is not None and container_indent < fence_indent:
             fence = None
             paragraph = False
@@ -400,7 +437,7 @@ def markdown_targets(content):
         item = re.match(r"^ {0,3}(?:[-+*]|\d{1,9}[.)])( +)(?=\S)", line)
         thematic = re.fullmatch(
             r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
-        if fence is None and not comment and item is not None and thematic is None:
+        if fence is None and html_end is None and item is not None and thematic is None:
             padding = len(item[1])
             content_start = item.end() - padding + (padding if padding <= 4 else 1)
             list_indents.append(container_indent + content_start)
@@ -415,12 +452,15 @@ def markdown_targets(content):
                 fence = None
                 paragraph = False
             continue
-        # Block comments consume their closing line and cannot start in code.
-        if comment or re.match(r"^ {0,3}<!--", line):
-            if not comment:
-                comment_indent = list_indents[-1] if list_indents else 0
-                comment_quote_depth = quote_depth
-            comment = "-->" not in line
+        # Raw HTML consumes its closing line and cannot start in code.
+        if html_end is None:
+            html_end = markdown_html_block_end(line, paragraph)
+            if html_end is not None:
+                html_indent = list_indents[-1] if list_indents else 0
+                html_quote_depth = quote_depth
+        if html_end is not None:
+            if re.search(html_end, line, re.I):
+                html_end = None
             prose.append("")
             paragraph = False
             continue

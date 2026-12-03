@@ -100,6 +100,12 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "We are putting into production.",
         "The candidate moves into production.",
         "The candidate is going into production.",
+        "The candidate went to production.",
+        "The candidate moved to production.",
+        "The candidate was promoted into production.",
+        "The candidate was pushed into production.",
+        "The candidate was put in production.",
+        "The candidate is running in production.",
     )),
     ("release", "shipped", (
         "The candidate was launched to users.",
@@ -123,6 +129,11 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "The candidate attains general availability.",
         "The candidate is achieving general availability.",
         "The candidate is attaining general availability.",
+        "The candidate became general availability.",
+        "General availability was reached.",
+        "General availability has been reached.",
+        "The candidate entered general availability.",
+        "The candidate graduated to general availability.",
     )),
 )
 NEGATIVE_LIFECYCLE_OUTCOMES = (
@@ -405,6 +416,8 @@ class AuditLogTests(unittest.TestCase):
                 f"Never {state}.",
                 f"The candidate was never {state}.",
                 f"The candidate wasn't {state}.",
+                f"The candidate hasn't been {state}.",
+                f"The candidate has never been {state}.",
                 f"The candidate was not {state}, so checks stopped.",
                 f"Checks completed. Nothing {state}.",
                 f"Nothing {state}. Checks completed.",
@@ -479,6 +492,11 @@ class AuditLogTests(unittest.TestCase):
             "No release occurred. The candidate was launched to users.",
             "The release did not happen; the candidate went live instead.",
             "The release did not happen. Actually it did.",
+            "The candidate has never been in production?",
+            "The candidate has never been in production; it went to production.",
+            "The candidate has not yet been in production. It is running in production.",
+            "The candidate never reached general availability, but it was released.",
+            "The candidate has not become generally available. Actually it has.",
         ):
             with self.subTest(text=text):
                 self.write_claim(text)
@@ -516,11 +534,28 @@ class AuditLogTests(unittest.TestCase):
             "The candidate did not move into production.",
             "The candidate is not yet in production.",
             "The candidate did not go into production.",
+            "The candidate has never been in production.",
+            "The candidate has not yet been in production.",
+            "The candidate had never been in production.",
+            "The candidate has never been live.",
+            "The candidate never reached general availability.",
+            "The candidate never entered production.",
+            "The candidate has not become generally available.",
+            "The candidate has never become generally available.",
+            "The candidate hasn't become generally available.",
+            "The candidate hasn't yet been in production.",
+            "General availability was not reached.",
+            "General availability has not yet been reached.",
+            "The candidate did not enter general availability.",
+            "The candidate never graduated to general availability.",
+            "The candidate was never promoted into production.",
+            "The candidate was not pushed into production.",
+            "The candidate was not put in production.",
+            "The candidate has not been running in production.",
         ):
             for kind, status, state in (
                 ("candidate_test", "actual", "candidate"),
-                ("deployment", "actual", "deployed"),
-                ("release", "actual", "shipped"),
+                *[(kind, "actual", state) for kind, state in LIFECYCLE_KINDS],
                 ("plan", "staged", "planned"),
                 ("unknown_record", "unknown", "unknown"),
             ):
@@ -643,9 +678,12 @@ class AuditLogTests(unittest.TestCase):
 
     def test_cli_measured_candidate_negative_lifecycle_controls_pass(self):
         for _, state in LIFECYCLE_KINDS:
-            with self.subTest(state=state):
-                self.write_claim(f"Nothing {state}.")
-                self.assert_cli_status("PASS")
+            for text in (f"Nothing {state}.",
+                         f"The candidate hasn't been {state}.",
+                         f"The candidate has never been {state}."):
+                with self.subTest(state=state, text=text):
+                    self.write_claim(text)
+                    self.assert_cli_status("PASS")
 
     def test_cli_measured_candidate_negative_released_controls_pass(self):
         for text in ("Nothing was released.", "The candidate was not released."):
@@ -1235,6 +1273,63 @@ class AuditLogTests(unittest.TestCase):
                 result = self.assert_cli_status("PASS")
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
                 self.assertNotIn("links", result["site_surfaces"]["latest"])
+
+    def test_cli_raw_html_blocks_do_not_render_markdown_surface_links(self):
+        for content in (
+            "<div>\n[latest](latest.md)\n</div>\n",
+            "<DIV class='fixture'>\n[latest]\n[latest]: latest.md\n</DIV>\n",
+            "Paragraph\n<table>\n[latest](latest.md)\n</table>\n",
+            "<div>\n</div>\n[latest](latest.md)\n",
+            "<script>\n\n[latest](latest.md)\n</script>\n",
+            "<pre>\n[latest](latest.md)\n</pre>\n",
+            "<style>\n[latest](latest.md)\n</style>\n",
+            "<textarea>\n[latest](latest.md)\n</textarea>\n",
+            "<?fixture\n[latest](latest.md)\n?>\n",
+            "<!FIXTURE\n[latest](latest.md)\n>\n",
+            "<![CDATA[\n[latest](latest.md)\n]]>\n",
+            "<custom-element data-fixture='yes'>\n[latest](latest.md)\n</custom-element>\n",
+            "> <div>\n> [latest](latest.md)\n> </div>\n",
+            "- <div>\n  [latest](latest.md)\n  </div>\n",
+            "<div>\n```\n[latest](latest.md)\n</div>\n",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.assert_cli_status("PASS")
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+                self.assertNotIn("links", result["site_surfaces"]["latest"])
+
+    def test_cli_visible_surface_links_survive_raw_html_boundaries(self):
+        target = self.root / "latest.md"
+        for content in (
+            "<div>\nhidden\n</div>\n\n[latest](latest.md)\n",
+            "<div>\nhidden\n\n[latest](latest.md)\n",
+            "<script>\nhidden\n</script>\n[latest](latest.md)\n",
+            "<?fixture ?>\n[latest](latest.md)\n",
+            "<!FIXTURE>\n[latest](latest.md)\n",
+            "<![CDATA[hidden]]>\n[latest](latest.md)\n",
+            "<custom-element>\nhidden\n\n[latest](latest.md)\n",
+            "Paragraph\n<span>\n[latest](latest.md)\n</span>\n",
+            "Read <div> [latest](latest.md) </div>\n",
+            "<span>[latest](latest.md)</span>\n",
+            "<script/>\n[latest](latest.md)\n",
+            "<pre/>\n[latest](latest.md)\n",
+            "<STYLE/>\n[latest](latest.md)\n",
+            "<textarea/>\n[latest](latest.md)\n",
+            "> <div>\n> hidden\n[latest](latest.md)\n",
+            "- <div>\n  hidden\n[latest](latest.md)\n",
+            "```html\n<div>\n```\n[latest](latest.md)\n",
+            "    <div>\n\n[latest](latest.md)\n",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                self.assert_cli_status("FAIL", error_code="BROKEN_SITE_LINK")
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.assert_cli_status("PASS")
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     ["latest.md"])
+                finally:
+                    target.unlink()
 
     def test_cli_visible_surface_links_survive_comments_and_code_examples(self):
         target = self.root / "latest.md"
