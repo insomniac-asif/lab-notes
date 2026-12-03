@@ -34,19 +34,22 @@ PROVENANCE = re.compile(
 REQUIRED_SECTIONS = {"What did not ship", "Next", "Raw telemetry"}
 LIFECYCLE_FORMS = {
     "installed": ("install", "installs", "installed", "installing",
-                  "reinstall", "reinstalls", "reinstalled", "reinstalling"),
+                  "installation", "installations"),
     "deployed": ("deploy", "deploys", "deployed", "deploying",
-                 "redeploy", "redeploys", "redeployed", "redeploying"),
+                 "deployment", "deployments"),
     "served": ("serve", "serves", "served", "serving"),
-    "shipped": ("ship", "ships", "shipped", "shipping",
-                "release", "releases", "released", "releasing",
-                "rerelease", "rereleases", "rereleased", "rereleasing",
-                "reship", "reships", "reshipped", "reshipping"),
+    "shipped": ("ship", "ships", "shipped", "shipping", "shipment", "shipments",
+                "release", "releases", "released", "releasing"),
     "published": ("publish", "publishes", "published", "publishing",
-                  "republish", "republishes", "republished", "republishing"),
+                  "publication", "publications"),
 }
+# Include concatenated re-/pre- forms of both verbs and nominalizations.
+# Prefixing serve would instead match unrelated words such as reserve/preserve.
 LIFECYCLE_ALIASES = {
-    word: state for state, words in LIFECYCLE_FORMS.items() for word in words
+    prefix + word: state
+    for state, words in LIFECYCLE_FORMS.items()
+    for prefix in (("",) if state == "served" else ("", "re", "pre"))
+    for word in words
 }
 LIFECYCLE_PATTERN = "|".join(
     re.escape(word) for word in sorted(LIFECYCLE_ALIASES, key=len, reverse=True)
@@ -57,6 +60,13 @@ NEGATED_RELEASE = re.compile(
     r"(?:nothing(?: was)?|not(?: yet)?|never|"
     r"(?:it|the (?:candidate|fixture)) (?:was|is) not(?: yet)?) "
     rf"(?:{LIFECYCLE_PATTERN})[.!]",
+    re.I,
+)
+# Detect direct negative clauses even when they are not the whole claim.
+NEGATIVE_LIFECYCLE = re.compile(
+    r"\b(?:nothing(?: was)?|not(?: yet)?|never|"
+    r"(?:was|is|were|are|did|does|do)n't|(?:has|have|had)n't been) "
+    rf"(?:{LIFECYCLE_PATTERN})\b",
     re.I,
 )
 MAX_JSON_DEPTH = 64
@@ -376,7 +386,13 @@ def check_surfaces(root):
         "sitemap": ("sitemap.xml",),
     }
     for name, paths in candidates.items():
-        found = [path for path in paths if (root / path).exists()]
+        found = []
+        for path in paths:
+            try:
+                if contained_path(root, path).exists():
+                    found.append(path)
+            except AuditError as exc:
+                errors.append({"code": "BROKEN_SITE_LINK", "surface": name, "message": str(exc)})
         if found:
             report[name] = {"status": "PRESENT", "ownership": "LOCAL", "paths": found}
     readme = root / "README.md"
@@ -532,6 +548,8 @@ def audit_log(log_path, evidence_path, repo_root=None):
                 # Constrain claim prose instead of approximating a presentation renderer.
                 if any(not (" " <= char <= "~") or char in "\\`*_~$[]<>&" for char in text + source_id):
                     raise AuditError("Claim text and citation labels must be printable ASCII without markup delimiters")
+                if state in LIFECYCLE_FORMS and NEGATIVE_LIFECYCLE.search(text):
+                    raise AuditError("Negative lifecycle wording contradicts the declared lifecycle state")
                 negative_assertion = (receipt["kind"] == "candidate_test"
                                       and NEGATED_RELEASE.fullmatch(text) is not None)
                 if (any(LIFECYCLE_ALIASES[word.lower()] != state

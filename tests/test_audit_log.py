@@ -42,6 +42,36 @@ REPEATED_LIFECYCLE_CLAIMS = (
         "We are reshipping the candidate.",
     )),
 )
+NOMINAL_AND_PREFIXED_LIFECYCLE_CLAIMS = (
+    ("installation", "installed", (
+        "The candidate's installation completed.",
+        "The candidate's reinstallation completed.",
+        "The candidate's preinstallation completed.",
+        "The candidate's reinstallations completed.",
+        "The candidate was preinstalled.",
+    )),
+    ("deployment", "deployed", (
+        "The candidate's deployment completed.",
+        "The candidate's redeployment completed.",
+        "The candidate's predeployments completed.",
+        "The candidate was predeployed.",
+    )),
+    ("release", "shipped", (
+        "The candidate's shipment completed.",
+        "The candidate's reshipment completed.",
+        "The candidate's preshipments completed.",
+        "The candidate's prerelease completed.",
+        "The candidate's prereleases completed.",
+        "The candidate was prereleased.",
+        "The candidate was preshipped.",
+    )),
+    ("publication", "published", (
+        "The candidate's publication completed.",
+        "The candidate's republication completed.",
+        "The candidate's prepublications completed.",
+        "The candidate was prepublished.",
+    )),
+)
 
 
 class AuditLogTests(unittest.TestCase):
@@ -288,6 +318,49 @@ class AuditLogTests(unittest.TestCase):
             with self.subTest(word=word):
                 self.write_claim(f"The candidate was not {word}.")
                 self.assert_cli_status("PASS")
+
+    def test_cli_nominal_and_prefixed_lifecycle_claims_require_matching_proof(self):
+        for kind, state, claims in NOMINAL_AND_PREFIXED_LIFECYCLE_CLAIMS:
+            for text in claims:
+                with self.subTest(kind=kind, text=text):
+                    self.write_claim(text)
+                    self.assert_cli_status("FAIL")
+                    wrong_kind, wrong_state = (
+                        ("release", "shipped") if state != "shipped"
+                        else ("installation", "installed")
+                    )
+                    self.write_claim(text, kind=wrong_kind, state=wrong_state)
+                    self.assert_cli_status("FAIL")
+                    self.write_claim(text, kind=kind, state=state)
+                    self.assert_cli_status("PASS")
+
+    def test_cli_negative_lifecycle_assertions_contradict_receipt_state(self):
+        for kind, state in LIFECYCLE_KINDS:
+            for text in (
+                f"Nothing {state}.",
+                f"Nothing was {state}.",
+                f"The candidate was not {state}.",
+                f"The fixture is not yet {state}.",
+                f"Never {state}.",
+                f"The candidate was never {state}.",
+                f"The candidate wasn't {state}.",
+                f"The candidate was not {state}, so checks stopped.",
+                f"Checks completed. Nothing {state}.",
+                f"Nothing {state}. Checks completed.",
+            ):
+                with self.subTest(kind=kind, text=text):
+                    self.write_claim(text, kind=kind, state=state)
+                    self.assert_cli_status("FAIL")
+
+    def test_cli_measured_candidate_prefixed_lifecycle_negatives_pass(self):
+        for word in ("preinstalled", "prereleased", "preshipped", "prepublished"):
+            with self.subTest(word=word):
+                self.write_claim(f"The candidate was not {word}.")
+                self.assert_cli_status("PASS")
+
+    def test_neutral_candidate_word_with_lifecycle_suffix_passes(self):
+        self.write_claim("The candidate reserved capacity for checks.")
+        self.assertEqual(self.audit()["status"], "PASS")
 
     def test_candidate_cannot_claim_other_lifecycle_effects(self):
         for state in ("installed", "deployed", "served", "published"):
@@ -960,6 +1033,55 @@ class AuditLogTests(unittest.TestCase):
             with self.subTest(surface=name):
                 self.assertEqual(result["site_surfaces"][name]["status"], "NOT_PRESENT")
                 self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+
+    def test_autodiscovered_symlink_surfaces_fail_without_readme_links(self):
+        outside = self.fixture / "outside.md"
+        outside.write_text("Outside synthetic surface.\n", encoding="utf-8")
+        inside = self.root / "surface.md"
+        inside.write_text("Inside synthetic surface.\n", encoding="utf-8")
+        for name, relative in (("latest", "latest.md"), ("archive", "archive.md"),
+                               ("feed", "feed.xml"), ("sitemap", "sitemap.xml")):
+            for destination in (outside, inside, self.fixture / "missing.md"):
+                with self.subTest(surface=name, destination=destination.name):
+                    link = self.root / relative
+                    try:
+                        link.symlink_to(destination)
+                    except OSError as error:
+                        self.skipTest(f"Symlink creation unavailable: {type(error).__name__}")
+                    try:
+                        result = self.audit()
+                        self.assert_failure(result)
+                        self.assertIn("BROKEN_SITE_LINK",
+                                      [error["code"] for error in result["errors"]])
+                        self.assertEqual(result["site_surfaces"][name]["status"], "NOT_PRESENT")
+                        self.assertEqual(result["site_surfaces"][name]["ownership"], "UNKNOWN")
+                    finally:
+                        link.unlink()
+
+    def test_autodiscovered_surfaces_under_symlink_directory_fail(self):
+        outside = self.fixture / "outside"
+        outside.mkdir()
+        (outside / "index.html").write_text("Outside synthetic surface.\n", encoding="utf-8")
+        link = self.root / "latest"
+        try:
+            link.symlink_to(outside, target_is_directory=True)
+        except OSError as error:
+            self.skipTest(f"Symlink creation unavailable: {type(error).__name__}")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+        self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+        self.assertEqual(result["site_surfaces"]["latest"]["ownership"], "UNKNOWN")
+
+    def test_autodiscovered_regular_surfaces_pass_without_readme_links(self):
+        for name, relative in (("latest", "latest.md"), ("archive", "archive.md"),
+                               ("feed", "feed.xml"), ("sitemap", "sitemap.xml")):
+            with self.subTest(surface=name):
+                (self.root / relative).write_text("Synthetic surface.\n", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"][name],
+                                 {"status": "PRESENT", "ownership": "LOCAL", "paths": [relative]})
 
     def test_source_path_cannot_escape_root(self):
         outside = self.fixture / "outside.json"
