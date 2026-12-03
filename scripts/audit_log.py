@@ -53,27 +53,35 @@ LIFECYCLE_ALIASES = {
     for word in words
 }
 # State assertions share modifiers, persistence verbs, and aspect constructions.
-LIFECYCLE_STATE_ADVERBS = r"(?:(?:now|currently|already|still) +)*"
+LIFECYCLE_STATE_ADVERBS = r"(?:(?:now|currently|already|still|officially|successfully|directly) +)*"
+LIFECYCLE_PERSISTENCE_VERBS = r"(?:remain(?:s|ed|ing)?|stay(?:s|ed|ing)?|continu(?:e|es|ed|ing))"
 LIFECYCLE_STATE_VERBS = (
-    r"(?:is|are|was|were|be|been|being|remain(?:s|ed|ing)?|stay(?:s|ed|ing)?)"
+    rf"(?:is|are|was|were|be|been|being|{LIFECYCLE_PERSISTENCE_VERBS})"
 )
+LIFECYCLE_PRODUCTION_VERBS = r"(?:runs?|ran|running|operat(?:e|es|ed|ing))"
 LIFECYCLE_STATE_ASPECT = (
     r"(?:(?:start(?:s|ed|ing)?|begin(?:s|ning)?|began|begun"
     r"|continu(?:e|es|ed|ing)|keep(?:s|ing)?|kept) +"
     + LIFECYCLE_STATE_ADVERBS + r"(?:to +)?)?"
 )
+NEGATIVE_AUXILIARY = (
+    rf"(?:(?:is|are|was|were|did|does|do|has|have|had) +{LIFECYCLE_STATE_ADVERBS}"
+    r"(?:not(?: +yet)?|never)"
+    r"|(?:is|are|was|were|did|does|do|has|have|had)n't(?: +yet)?)"
+    rf"(?: +{LIFECYCLE_STATE_ADVERBS}been)?"
+)
 NEGATIVE_DEPLOYMENT_PREDICATE = (
     rf"{LIFECYCLE_STATE_VERBS} +{LIFECYCLE_STATE_ADVERBS}"
     rf"(?:not(?: +yet)?|never) +{LIFECYCLE_STATE_ADVERBS}"
-    rf"(?:live|(?:running +{LIFECYCLE_STATE_ADVERBS})?in +production)"
+    rf"(?:live|(?:{LIFECYCLE_PRODUCTION_VERBS} +{LIFECYCLE_STATE_ADVERBS})?in +production)"
 )
 NEGATIVE_AVAILABLE_PREDICATE = (
     rf"{LIFECYCLE_STATE_VERBS} +{LIFECYCLE_STATE_ADVERBS}"
     rf"(?:not(?: +yet)?|never) +{LIFECYCLE_STATE_ADVERBS}generally +available"
 )
 NEGATIVE_AVAILABILITY_PREDICATE = (
-    r"general +availability +(?:(?:is|was|be|been) +(?:not(?: +yet)?|never)"
-    r"|(?:has|have|had) +(?:not(?: +yet)?|never) +been) +(?:reached|achieved|attained|hit)"
+    rf"general +availability +{LIFECYCLE_STATE_ADVERBS}{NEGATIVE_AUXILIARY} +"
+    rf"{LIFECYCLE_STATE_ADVERBS}(?:reached|achieved|attained|hit|{LIFECYCLE_PERSISTENCE_VERBS})"
 )
 LIFECYCLE_PATTERNS = {
     state: "|".join(re.escape(word) for word in
@@ -83,27 +91,32 @@ LIFECYCLE_PATTERNS = {
 }
 # Multiword assertions carry the same deployment capability as direct verbs.
 LIFECYCLE_PATTERNS["deployed"] += (
-    r"|(?:go(?:es|ing)?|went|gone) +live"
-    r"|(?:becom(?:e|es|ing)|became|made) +live"
+    rf"|(?:go(?:es|ing)?|went|gone) +{LIFECYCLE_STATE_ADVERBS}live"
+    rf"|(?:becom(?:e|es|ing)|became|made) +{LIFECYCLE_STATE_ADVERBS}live"
     rf"|{LIFECYCLE_STATE_ASPECT}{LIFECYCLE_STATE_VERBS} +{LIFECYCLE_STATE_ADVERBS}live"
     r"|(?:re|pre)?roll(?:s|ed|ing)?[ -]+out"
-    r"|enter(?:s|ed|ing)? +production"
-    r"|promot(?:e|es|ed|ing) +(?:to|into) +production"
+    rf"|enter(?:s|ed|ing)? +{LIFECYCLE_STATE_ADVERBS}production"
+    rf"|promot(?:e|es|ed|ing) +{LIFECYCLE_STATE_ADVERBS}(?:to|into) +production"
     r"|(?:promotions? +(?:to|into)|entr(?:y|ies) +into) +production"
-    r"|push(?:es|ed|ing)? +(?:to|into) +production"
-    r"|put(?:s|ting)? +(?:in|into) +production"
-    r"|mov(?:e|es|ed|ing) +(?:to|into) +production"
-    r"|(?:go(?:es|ing)?|went|gone) +(?:to|into) +production"
+    rf"|push(?:es|ed|ing)? +{LIFECYCLE_STATE_ADVERBS}(?:to|into) +production"
+    rf"|put(?:s|ting)? +{LIFECYCLE_STATE_ADVERBS}(?:in|into) +production"
+    rf"|mov(?:e|es|ed|ing) +{LIFECYCLE_STATE_ADVERBS}(?:to|into) +production"
+    rf"|(?:go(?:es|ing)?|went|gone) +{LIFECYCLE_STATE_ADVERBS}(?:to|into) +production"
     rf"|{LIFECYCLE_STATE_ASPECT}{LIFECYCLE_STATE_VERBS} +{LIFECYCLE_STATE_ADVERBS}"
-    rf"(?:running +{LIFECYCLE_STATE_ADVERBS})?in +production"
-    rf"|{LIFECYCLE_STATE_ASPECT}(?:runs?|ran|running) +{LIFECYCLE_STATE_ADVERBS}in +production"
+    rf"(?:{LIFECYCLE_PRODUCTION_VERBS} +{LIFECYCLE_STATE_ADVERBS})?in +production"
+    rf"|{LIFECYCLE_STATE_ASPECT}{LIFECYCLE_PRODUCTION_VERBS} +{LIFECYCLE_STATE_ADVERBS}in +production"
     + "|" + NEGATIVE_DEPLOYMENT_PREDICATE
 )
 LIFECYCLE_PATTERNS["shipped"] += (
     r"|(?:reach(?:es|ed|ing)?|hit(?:s|ting)?|achiev(?:e|es|ed|ing)|attain(?:s|ed|ing)?"
-    r"|becom(?:e|es|ing)|became|enter(?:s|ed|ing)?|graduat(?:e|es|ed|ing) +to) +general +availability"
+    rf"|becom(?:e|es|ing)|became|enter(?:s|ed|ing)?|graduat(?:e|es|ed|ing) +to) +{LIFECYCLE_STATE_ADVERBS}general +availability"
     r"|(?:graduations? +(?:to|into)|(?:attainments?|achievements?) +of) +general +availability"
-    r"|general +availability +(?:(?:has|have|had) +)?(?:is|was|be|been) +(?:reached|achieved|attained|hit)"
+    rf"|general +availability +{LIFECYCLE_STATE_ADVERBS}"
+    rf"(?:(?:has|have|had) +{LIFECYCLE_STATE_ADVERBS})?"
+    rf"(?:is|was|be|been) +{LIFECYCLE_STATE_ADVERBS}(?:reached|achieved|attained|hit)"
+    rf"|general +availability +{LIFECYCLE_STATE_ADVERBS}"
+    rf"(?:(?:has|have|had) +{LIFECYCLE_STATE_ADVERBS})?{LIFECYCLE_PERSISTENCE_VERBS}"
+    r"|generally +available +(?:candidate|fixture|build|service|system|application|version)"
     rf"|{LIFECYCLE_STATE_ASPECT}(?:{LIFECYCLE_STATE_VERBS}|becom(?:e|es|ing)|became|made) +"
     rf"{LIFECYCLE_STATE_ADVERBS}generally +available"
     + "|" + NEGATIVE_AVAILABLE_PREDICATE
@@ -125,13 +138,9 @@ NEGATED_OUTCOME_ASSERTION = (
     rf"(?:no (?:{LIFECYCLE_PATTERN}) {LIFECYCLE_OUTCOME}"
     rf"|(?:the )?(?:{LIFECYCLE_PATTERN}) {NEGATIVE_OUTCOME})"
 )
-NEGATIVE_AUXILIARY = (
-    r"(?:(?:is|are|was|were|did|does|do|has|have|had) +(?:not(?: +yet)?|never)"
-    r"|(?:is|are|was|were|did|does|do|has|have|had)n't(?: +yet)?)(?: +been)?"
-)
 # Negating an un-* state can assert a lifecycle effect; require direct wording.
 NEGATED_UNLIFECYCLE = re.compile(
-    rf"\b(?:not(?: +yet)?|never|no +longer|{NEGATIVE_AUXILIARY}) +"
+    rf"\b(?:not(?: +yet)?|never|no +longer|{NEGATIVE_AUXILIARY}) +{LIFECYCLE_STATE_ADVERBS}"
     r"un(?:installed|deployed|released|published)\b",
     re.I,
 )
@@ -139,14 +148,14 @@ NEGATED_UNLIFECYCLE = re.compile(
 NEGATED_RELEASE = re.compile(
     r"(?:(?:nothing(?: was)?|not(?: yet)?|never|"
     rf"(?:it|the (?:candidate|fixture)) (?:{NEGATIVE_AUXILIARY}|never)) "
-    rf"(?:{LIFECYCLE_PATTERN})|{NEGATED_OUTCOME_ASSERTION}"
+    rf"{LIFECYCLE_STATE_ADVERBS}(?:{LIFECYCLE_PATTERN})|{NEGATED_OUTCOME_ASSERTION}"
     rf"|(?:it|the (?:candidate|fixture)) (?:{NEGATIVE_DEPLOYMENT_PREDICATE}|{NEGATIVE_AVAILABLE_PREDICATE})"
     rf"|{NEGATIVE_AVAILABILITY_PREDICATE})[.!]",
     re.I,
 )
 # Detect direct negative clauses even when they are not the whole claim.
 NEGATIVE_LIFECYCLE = re.compile(
-    rf"\b(?:(?:nothing(?: was)?|no|not(?: yet)?|never|{NEGATIVE_AUXILIARY}) "
+    rf"\b(?:(?:nothing(?: was)?|no|not(?: yet)?|never|{NEGATIVE_AUXILIARY}) +{LIFECYCLE_STATE_ADVERBS}"
     rf"(?:{LIFECYCLE_PATTERN})|(?:{LIFECYCLE_PATTERN}) {NEGATIVE_OUTCOME}"
     rf"|{NEGATIVE_DEPLOYMENT_PREDICATE}|{NEGATIVE_AVAILABILITY_PREDICATE}"
     rf"|{NEGATIVE_AVAILABLE_PREDICATE}"

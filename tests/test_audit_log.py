@@ -126,6 +126,12 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "The candidate's entry into production completed.",
         "The candidate's promotions to production completed.",
         "The candidate's entries into production completed.",
+        "The candidate is officially in production.",
+        "The candidate is running successfully in production.",
+        "The candidate was promoted directly to production.",
+        "The candidate operates in production.",
+        "The candidate continues in production.",
+        "The candidate has officially been running successfully in production.",
     )),
     ("release", "shipped", (
         "The candidate was launched to users.",
@@ -172,6 +178,12 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "The candidate's achievements of general availability completed.",
         "General availability was hit.",
         "General availability has been hit.",
+        "General availability has officially been reached.",
+        "General availability has been officially reached.",
+        "The generally available candidate passed checks.",
+        "General availability continues.",
+        "General availability has officially continued.",
+        "The candidate is officially generally available.",
     )),
 )
 NEGATIVE_LIFECYCLE_OUTCOMES = (
@@ -644,6 +656,48 @@ class AuditLogTests(unittest.TestCase):
                 with self.subTest(text=text, proof=kind):
                     self.write_claim(text, kind=kind, status=status, state=state)
                     self.assert_cli_status("PASS" if kind == "candidate_test" else "FAIL")
+
+    def test_cli_modified_negative_lifecycle_claims_contradict_matching_receipts(self):
+        for kind, state, claims in (
+            ("deployment", "deployed", (
+                "The candidate is not officially in production.",
+                "The candidate is officially not in production.",
+                "The candidate has officially not been in production.",
+                "The candidate is not running successfully in production.",
+                "The candidate was not promoted directly to production.",
+                "The candidate does not operate in production.",
+                "The candidate does not continue in production.",
+            )),
+            ("release", "shipped", (
+                "General availability has not officially been reached.",
+                "General availability has officially not been reached.",
+                "General availability has not been officially reached.",
+                "General availability is not officially reached.",
+                "General availability does not continue.",
+                "The candidate is not officially generally available.",
+            )),
+        ):
+            for text in claims:
+                with self.subTest(kind=kind, text=text):
+                    self.write_claim(text, kind=kind, state=state)
+                    result = self.assert_cli_status("FAIL")
+                    self.assertIn(
+                        "Negative lifecycle wording contradicts the declared lifecycle state",
+                        [error["message"] for error in result["errors"]],
+                    )
+                    self.write_claim(text)
+                    self.assert_cli_status("PASS")
+
+    def test_cli_modified_negative_lifecycle_exemption_requires_whole_assertion(self):
+        for text in (
+            "The candidate is not officially in production?",
+            "General availability has not officially been reached?",
+            "The candidate is not officially in production. It operates in production.",
+            "General availability has not officially been reached. General availability continues.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
 
     def test_cli_neutral_candidate_words_do_not_imply_lifecycle_effects(self):
         for text in (
