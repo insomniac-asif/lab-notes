@@ -40,11 +40,14 @@ LIFECYCLE_FORMS = {
                  "redeployed", "redeploying", "redeployment", "redeployments",
                  "roll out", "rolls out", "rolled out", "rolling out", "rollout",
                  "go to production", "goes to production", "went to production",
-                 "gone to production", "going to production"),
+                 "gone to production", "going to production",
+                 "is in production", "was in production", "entered production",
+                 "promoted to production"),
     "served": ("serve", "serves", "served", "serving", "live"),
     "shipped": ("ship", "ships", "shipped", "shipping",
                 "release", "releases", "released", "releasing",
-                "launch", "launches", "launched", "launching", "available to users"),
+                "launch", "launches", "launched", "launching", "available to users",
+                "generally available", "general availability"),
     "published": ("publish", "publishes", "published", "publishing",
                   "publication", "publications", "republish", "republishes",
                   "republished", "republishing"),
@@ -324,10 +327,10 @@ def markdown_reference_target(content, label, end, references):
         # A malformed following label is literal text after a shortcut reference.
         if reference is not None:
             following = reference[0]
-            if not following or (
-                len(following) <= 999 and following.strip()
-                and re.fullmatch(r"(?:\\.|[^\[\]\\])*", following, re.S)
-            ):
+            if len(following) <= 999:
+                if following and (not following.strip() or not re.fullmatch(
+                        r"(?:\\.|[^\[\]\\])*", following, re.S)):
+                    return None
                 label = following or label
     elif content[end:end + 1] == ":":
         return None
@@ -381,6 +384,7 @@ def markdown_has_inner_link(content, references):
 def markdown_targets(content):
     """Read inline/reference links and autolinks outside code and HTML blocks."""
     prose = []
+    definition_lines = set()
     fence = None
     paragraph = False
     definition_continuation = False
@@ -422,6 +426,8 @@ def markdown_targets(content):
                 container_indent = width - extra
                 list_indents.append((container_indent, marker[-1]))
                 line = " " * extra + line[item.end():]
+                prose.append("")
+                paragraph = False
                 interrupting = False
                 sibling_delimiter = None
         continuation = definition_continuation
@@ -456,6 +462,15 @@ def markdown_targets(content):
             prose.append("")
             paragraph = False
             continue
+        block_boundary = (
+            re.match(r"^ {0,3}#{1,6}(?:\s|$)", line)
+            or re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
+            or (paragraph and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line))
+        )
+        if block_boundary:
+            prose.append("")
+        if not paragraph or block_boundary:
+            definition_lines.add(len(prose))
         prose.append(line)
         # Indented code cannot interrupt a paragraph. Headings, thematic breaks,
         # and reference definitions do not start paragraph continuations.
@@ -463,15 +478,16 @@ def markdown_targets(content):
         label = markdown_label(line, definition.end()) if definition else None
         # A destination may follow the colon on one indented continuation line.
         definition_continuation = (
-            label is not None and re.fullmatch(r":[ \t]*", line[label[1]:]) is not None
+            not paragraph and label is not None
+            and re.fullmatch(r":[ \t]*", line[label[1]:]) is not None
         )
         paragraph = not (
             continuation
-            or re.match(r"^ {0,3}#{1,6}(?:\s|$)", line)
-            or (label is not None and line[label[1]:].startswith(":"))
-            or re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
-            or (paragraph and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line))
+            or block_boundary
+            or (not paragraph and label is not None and line[label[1]:].startswith(":"))
         )
+        if block_boundary:
+            prose.append("")
     prose = markdown_without_code_spans("\n".join(prose))
     targets = set()
     references = {}
@@ -479,6 +495,7 @@ def markdown_targets(content):
     labels = list(markdown_labels(prose))
     for label_start, label, end in labels:
         if (visible[label_start] == "[" and prose[end:end + 1] == ":"
+                and prose.count("\n", 0, label_start) in definition_lines
                 and markdown_definition_prefix(prose, label_start)):
             start = end + 1
             while prose[start:start + 1] in (" ", "\t"):
@@ -499,24 +516,34 @@ def markdown_targets(content):
                         visible[index] = " "
     prose = "".join(visible)
     inline_labels = set()
-    for label_start, _, label_end in markdown_labels(prose, include_nested=True):
+    for label_start, label, label_end in markdown_labels(prose, include_nested=True):
         if visible[label_start] != "[":
             continue
+        image = markdown_image_label(prose, label_start)
         link = markdown_inline_link(prose, label_end)
         if link is None:
+            # Hide reference images before visiting links in their alt text.
+            if image and markdown_reference_target(prose, label, label_end, references) is not None:
+                following = markdown_label(prose, label_end)
+                image_end = (following[1] if following is not None and len(following[0]) <= 999
+                             else label_end)
+                for index in range(label_start, image_end):
+                    if visible[index] != "\n":
+                        visible[index] = " "
             continue
         label_text = prose[label_start + 1:label_end - 1]
         # A rendered inner link prevents the outer link (and its title) forming.
-        if markdown_has_inner_link(label_text, references):
+        if not image and markdown_has_inner_link(label_text, references):
             continue
         target, end = link
-        targets.add(target)
-        inline_labels.add(label_start)
-        if markdown_image_label(prose, label_start):
-            # Image alt text renders no nested links or autolinks.
-            for index in range(label_start + 1, label_end - 1):
+        if image:
+            # An image's alt text and destination render no anchors.
+            for index in range(label_start, label_end):
                 if visible[index] != "\n":
                     visible[index] = " "
+        else:
+            targets.add(target)
+        inline_labels.add(label_start)
         # Hide inline destinations and titles from the remaining link scans.
         for index in range(label_end + 1, end):
             if visible[index] != "\n":
@@ -529,10 +556,6 @@ def markdown_targets(content):
         target = markdown_reference_target(prose, label, end, references)
         if target is not None:
             targets.add(target)
-            if markdown_image_label(prose, start):
-                for index in range(start + 1, end - 1):
-                    if visible[index] != "\n":
-                        visible[index] = " "
     prose = "".join(visible)
     position = 0
     while position < len(prose):

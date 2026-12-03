@@ -278,6 +278,20 @@ class AuditLogTests(unittest.TestCase):
                 self.write_claim(text, kind=kind, state=state)
                 self.assert_cli_status("PASS")
 
+    def test_cli_production_and_general_availability_require_matching_receipts(self):
+        for kind, state, text in (
+            ("deployment", "deployed", "The candidate is in production."),
+            ("deployment", "deployed", "The candidate entered production."),
+            ("deployment", "deployed", "The candidate was promoted to production."),
+            ("release", "shipped", "The candidate is generally available."),
+            ("release", "shipped", "The candidate reached general availability."),
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
+                self.write_claim(text, kind=kind, state=state)
+                self.assert_cli_status("PASS")
+
     def test_candidate_negative_lifecycle_phrases_pass_only_as_whole_assertions(self):
         for text in (
             "The candidate was not rolled out.",
@@ -754,9 +768,7 @@ class AuditLogTests(unittest.TestCase):
     def test_shortcut_surface_reference_before_malformed_label_is_checked(self):
         target = self.root / "latest.md"
         for reference in ("[latest][", "[latest][unfinished",
-                          "[latest][unfinished\n\nstill literal]",
-                          "[latest][ ]", "[latest][ \t\n ]",
-                          "[latest][bad[inner]]"):
+                          "[latest][unfinished\n\nstill literal]"):
             for definition in ("[latest]: latest.md\n", "[latest]:\n  latest.md\n"):
                 with self.subTest(reference=reference, definition=definition):
                     (self.root / "README.md").write_text(
@@ -825,7 +837,7 @@ class AuditLogTests(unittest.TestCase):
 
     def test_cli_shortcut_surface_reference_before_malformed_label_is_checked(self):
         target = self.root / "latest.md"
-        for reference in ("[latest][", "[latest][ ]", "[latest][bad[inner]]",
+        for reference in ("[latest][",
                           "[latest](unfinished", "[latest][" + "x" * 1001 + "]",
                           "[latest][foo\\\n\nbar]"):
             with self.subTest(reference=reference):
@@ -910,6 +922,42 @@ class AuditLogTests(unittest.TestCase):
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["errors"], [], result)
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_complete_invalid_reference_does_not_fall_back_to_shortcut(self):
+        for reference in ("[latest][ ]", "[latest][ \t\n ]", "[latest][bad[inner]]"):
+            for definition in ("[latest]: latest.md\n", "[latest]:\n  latest.md\n"):
+                with self.subTest(reference=reference, definition=definition):
+                    (self.root / "README.md").write_text(
+                        reference + "\n\n" + definition, encoding="utf-8")
+                    result = self.assert_cli_status("PASS")
+                    self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_image_destinations_are_not_surface_anchors(self):
+        for content in (
+            "![badge](latest.md)",
+            "![badge][latest]\n\n[latest]: latest.md",
+            "![latest][]\n\n[latest]: latest.md",
+            "![latest]\n\n[latest]:\n  latest.md",
+            "![read [latest](latest.md)](badge.svg)",
+            "![read [latest]][icon]\n\n[latest]: latest.md\n[icon]: badge.svg",
+            "![badge](https://example.invalid/latest/)",
+            "![badge][icon]\n\n[icon]: https://example.invalid/latest/",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.assert_cli_status("PASS")
+                self.assertEqual(result["site_surfaces"]["latest"],
+                                 {"status": "NOT_PRESENT", "ownership": "UNKNOWN"})
+
+    def test_escaped_image_markers_still_render_surface_anchors(self):
+        for content in (
+            r"\![badge](latest.md)",
+            r"\![badge][latest]" + "\n\n[latest]: latest.md",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                self.assertEqual([error["code"] for error in self.audit()["errors"]],
+                                 ["BROKEN_SITE_LINK"])
 
     def test_image_inside_link_does_not_suppress_outer_surface(self):
         for content in (
@@ -1150,6 +1198,29 @@ class AuditLogTests(unittest.TestCase):
                 result = self.audit()
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_definition_cannot_interrupt_a_paragraph(self):
+        for definition in ("[latest]: latest.md", "[latest]:\n  latest.md"):
+            with self.subTest(definition=definition):
+                readme = self.root / "README.md"
+                readme.write_text("[latest]\n\ntext\n" + definition, encoding="utf-8")
+                result = self.assert_cli_status("PASS")
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+                readme.write_text("[latest]\n\ntext\n\n" + definition, encoding="utf-8")
+                self.assertEqual([error["code"] for error in self.audit()["errors"]],
+                                 ["BROKEN_SITE_LINK"])
+
+    def test_multiline_inline_links_cannot_continue_atx_headings(self):
+        for heading in ("#", "###", "######"):
+            with self.subTest(heading=heading):
+                readme = self.root / "README.md"
+                readme.write_text(heading + " [latest](\n latest.md)", encoding="utf-8")
+                result = self.assert_cli_status("PASS")
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+                for content in (heading + " [latest](latest.md)", "[latest](\n latest.md)"):
+                    readme.write_text(content, encoding="utf-8")
+                    self.assertEqual([error["code"] for error in self.audit()["errors"]],
+                                     ["BROKEN_SITE_LINK"])
 
     def test_invalid_reference_definition_is_not_a_surface_declaration(self):
         (self.root / "README.md").write_text(
