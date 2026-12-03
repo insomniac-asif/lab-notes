@@ -207,7 +207,8 @@ def markdown_label(content, start):
     depth = 1
     while position < len(content):
         char = content[position]
-        if char == "\\" and position + 1 < len(content):
+        if (char == "\\" and position + 1 < len(content)
+                and content[position + 1] not in "\r\n"):
             position += 2
             continue
         if char == "[":
@@ -324,7 +325,8 @@ def markdown_reference_target(content, label, end, references):
         if reference is not None:
             following = reference[0]
             if not following or (
-                following.strip() and re.fullmatch(r"(?:\\.|[^\[\]\\])*", following, re.S)
+                len(following) <= 999 and following.strip()
+                and re.fullmatch(r"(?:\\.|[^\[\]\\])*", following, re.S)
             ):
                 label = following or label
     elif content[end:end + 1] == ":":

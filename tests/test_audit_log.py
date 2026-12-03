@@ -777,10 +777,57 @@ class AuditLogTests(unittest.TestCase):
                                 if present:
                                     target.unlink()
 
+    def test_shortcut_surface_reference_before_overlong_label_is_checked(self):
+        target = self.root / "latest.md"
+        for label in ("x" * 1000, "x" * 1001, r"\!" * 500):
+            for definition in ("[latest]: latest.md\n", "[latest]:\n  latest.md\n"):
+                with self.subTest(label_length=len(label), definition=definition):
+                    (self.root / "README.md").write_text(
+                        f"[latest][{label}]\n\n" + definition, encoding="utf-8")
+                    for present in (False, True):
+                        with self.subTest(present=present):
+                            if present:
+                                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                            try:
+                                result = self.audit()
+                                self.assertEqual(result["status"], "PASS" if present else "FAIL", result)
+                                self.assertEqual([error["code"] for error in result["errors"]],
+                                                 [] if present else ["BROKEN_SITE_LINK"])
+                                if present:
+                                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                                     ["latest.md"])
+                            finally:
+                                if present:
+                                    target.unlink()
+
+    def test_shortcut_surface_reference_before_backslash_blank_line_is_checked(self):
+        target = self.root / "latest.md"
+        for newline in ("\n", "\r\n", "\r"):
+            for whitespace in ("", " \t"):
+                for definition in ("[latest]: latest.md\n", "[latest]:\n  latest.md\n"):
+                    with self.subTest(newline=newline, whitespace=whitespace, definition=definition):
+                        (self.root / "README.md").write_text(
+                            f"[latest][foo\\{newline}{whitespace}{newline}bar]\n\n" + definition,
+                            encoding="utf-8", newline="")
+                        result = self.audit()
+                        self.assert_failure(result)
+                        self.assertEqual([error["code"] for error in result["errors"]],
+                                         ["BROKEN_SITE_LINK"])
+                        target.write_text("Synthetic surface.\n", encoding="utf-8")
+                        try:
+                            result = self.audit()
+                            self.assertEqual(result["status"], "PASS", result)
+                            self.assertEqual(result["errors"], [], result)
+                            self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                             ["latest.md"])
+                        finally:
+                            target.unlink()
+
     def test_cli_shortcut_surface_reference_before_malformed_label_is_checked(self):
         target = self.root / "latest.md"
         for reference in ("[latest][", "[latest][ ]", "[latest][bad[inner]]",
-                          "[latest](unfinished"):
+                          "[latest](unfinished", "[latest][" + "x" * 1001 + "]",
+                          "[latest][foo\\\n\nbar]"):
             with self.subTest(reference=reference):
                 (self.root / "README.md").write_text(
                     reference + "\n\n[latest]: latest.md\n", encoding="utf-8")
@@ -851,6 +898,10 @@ class AuditLogTests(unittest.TestCase):
         for reference in (
             "[latest][undefined]", "[latest][ \t undefined \t ]",
             r"[latest][bad\[inner\]]", r"[latest][backslash\\]",
+            "[latest][" + "x" * 999 + "]",
+            "[latest][" + "\u00df" * 999 + "]",
+            "[latest][" + r"\!" * 499 + "x]",
+            "[latest][foo\\\nbar]",
         ):
             with self.subTest(reference=reference):
                 (self.root / "README.md").write_text(
