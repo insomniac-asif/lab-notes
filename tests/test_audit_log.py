@@ -106,6 +106,11 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "The candidate was pushed into production.",
         "The candidate was put in production.",
         "The candidate is running in production.",
+        "The candidate's promotion to production completed.",
+        "The candidate's promotion into production completed.",
+        "The candidate's entry into production completed.",
+        "The candidate's promotions to production completed.",
+        "The candidate's entries into production completed.",
     )),
     ("release", "shipped", (
         "The candidate was launched to users.",
@@ -134,6 +139,14 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "General availability has been reached.",
         "The candidate entered general availability.",
         "The candidate graduated to general availability.",
+        "The candidate's graduation to general availability completed.",
+        "The candidate's attainment of general availability completed.",
+        "The candidate's achievement of general availability completed.",
+        "The candidate's graduations to general availability completed.",
+        "The candidate's attainments of general availability completed.",
+        "The candidate's achievements of general availability completed.",
+        "General availability was hit.",
+        "General availability has been hit.",
     )),
 )
 NEGATIVE_LIFECYCLE_OUTCOMES = (
@@ -143,6 +156,11 @@ NEGATIVE_LIFECYCLE_OUTCOMES = (
     ("release", "shipped", "release"),
     ("release", "shipped", "shipping"),
     ("publication", "published", "publication"),
+    ("deployment", "deployed", "promotion to production"),
+    ("deployment", "deployed", "entry into production"),
+    ("release", "shipped", "graduation to general availability"),
+    ("release", "shipped", "attainment of general availability"),
+    ("release", "shipped", "achievement of general availability"),
 )
 
 
@@ -475,6 +493,26 @@ class AuditLogTests(unittest.TestCase):
                     self.write_claim(text)
                     self.assert_cli_status("PASS")
 
+    def test_cli_negated_unprefixed_lifecycle_states_are_rejected(self):
+        for kind, state, word in (
+            ("installation", "installed", "uninstalled"),
+            ("deployment", "deployed", "undeployed"),
+            ("release", "shipped", "unreleased"),
+            ("publication", "published", "unpublished"),
+        ):
+            for text in (
+                f"The candidate was not {word}.",
+                f"The candidate is no longer {word}.",
+                f"The candidate was not yet {word}.",
+                f"The candidate wasn't {word}.",
+                f"The candidate has not been {word}.",
+                f"The candidate has never been {word}.",
+            ):
+                for proof_kind, proof_state in (("candidate_test", "candidate"), (kind, state)):
+                    with self.subTest(text=text, proof=proof_kind):
+                        self.write_claim(text, kind=proof_kind, state=proof_state)
+                        self.assert_cli_status("FAIL")
+
     def test_cli_measured_candidate_negative_lifecycle_outcomes_pass(self):
         for _, _, noun in NEGATIVE_LIFECYCLE_OUTCOMES:
             for text in (
@@ -552,6 +590,8 @@ class AuditLogTests(unittest.TestCase):
             "The candidate was not pushed into production.",
             "The candidate was not put in production.",
             "The candidate has not been running in production.",
+            "General availability was not hit.",
+            "General availability has never been hit.",
         ):
             for kind, status, state in (
                 ("candidate_test", "actual", "candidate"),

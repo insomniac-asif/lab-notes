@@ -57,7 +57,7 @@ NEGATIVE_DEPLOYMENT_PREDICATE = (
 )
 NEGATIVE_AVAILABILITY_PREDICATE = (
     r"general +availability +(?:(?:is|was|be|been) +(?:not(?: +yet)?|never)"
-    r"|(?:has|have|had) +(?:not(?: +yet)?|never) +been) +(?:reached|achieved|attained)"
+    r"|(?:has|have|had) +(?:not(?: +yet)?|never) +been) +(?:reached|achieved|attained|hit)"
 )
 LIFECYCLE_PATTERNS = {
     state: "|".join(re.escape(word) for word in
@@ -73,6 +73,7 @@ LIFECYCLE_PATTERNS["deployed"] += (
     r"|(?:re|pre)?roll(?:s|ed|ing)?[ -]+out"
     r"|enter(?:s|ed|ing)? +production"
     r"|promot(?:e|es|ed|ing) +(?:to|into) +production"
+    r"|(?:promotions? +(?:to|into)|entr(?:y|ies) +into) +production"
     r"|push(?:es|ed|ing)? +(?:to|into) +production"
     r"|put(?:s|ting)? +(?:in|into) +production"
     r"|mov(?:e|es|ed|ing) +(?:to|into) +production"
@@ -83,7 +84,8 @@ LIFECYCLE_PATTERNS["deployed"] += (
 LIFECYCLE_PATTERNS["shipped"] += (
     r"|(?:reach(?:es|ed|ing)?|hit(?:s|ting)?|achiev(?:e|es|ed|ing)|attain(?:s|ed|ing)?"
     r"|becom(?:e|es|ing)|became|enter(?:s|ed|ing)?|graduat(?:e|es|ed|ing) +to) +general +availability"
-    r"|general +availability +(?:(?:has|have|had) +)?(?:is|was|be|been) +(?:reached|achieved|attained)"
+    r"|(?:graduations? +(?:to|into)|(?:attainments?|achievements?) +of) +general +availability"
+    r"|general +availability +(?:(?:has|have|had) +)?(?:is|was|be|been) +(?:reached|achieved|attained|hit)"
     r"|(?:is|are|was|were|be|been|becom(?:e|es|ing)|became|made) +generally +available"
     + "|" + NEGATIVE_AVAILABILITY_PREDICATE
 )
@@ -106,6 +108,12 @@ NEGATED_OUTCOME_ASSERTION = (
 NEGATIVE_AUXILIARY = (
     r"(?:(?:is|are|was|were|did|does|do|has|have|had) +(?:not(?: +yet)?|never)"
     r"|(?:is|are|was|were|did|does|do|has|have|had)n't(?: +yet)?)(?: +been)?"
+)
+# Negating an un-* state can assert a lifecycle effect; require direct wording.
+NEGATED_UNLIFECYCLE = re.compile(
+    rf"\b(?:not(?: +yet)?|never|no +longer|{NEGATIVE_AUXILIARY}) +"
+    r"un(?:installed|deployed|released|published)\b",
+    re.I,
 )
 # Exempt only a whole, narrowly defined negative assertion, never a clause.
 NEGATED_RELEASE = re.compile(
@@ -712,6 +720,8 @@ def audit_log(log_path, evidence_path, repo_root=None):
                 # Constrain claim prose instead of approximating a presentation renderer.
                 if any(not (" " <= char <= "~") or char in "\\`*_~$[]<>&" for char in text + source_id):
                     raise AuditError("Claim text and citation labels must be printable ASCII without markup delimiters")
+                if NEGATED_UNLIFECYCLE.search(text):
+                    raise AuditError("Negated un-* lifecycle wording requires a direct lifecycle assertion")
                 if state in LIFECYCLE_FORMS and NEGATIVE_LIFECYCLE.search(text):
                     raise AuditError("Negative lifecycle wording contradicts the declared lifecycle state")
                 negative_assertion = (receipt["kind"] == "candidate_test"
