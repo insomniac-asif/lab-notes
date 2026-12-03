@@ -77,6 +77,8 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "The candidate went live in production.",
         "The candidate has gone live in production.",
         "The candidate is now live in production.",
+        "The candidate became live in production.",
+        "The candidate was made live in production.",
         "The candidate rollout completed.",
         "The candidate was rolled out to users.",
         "We are rolling out the candidate.",
@@ -86,6 +88,8 @@ LIFECYCLE_SYNONYM_CLAIMS = (
         "We did launch the candidate to users.",
         "The candidate's launch completed.",
         "The candidate was relaunched to users.",
+        "The candidate reached general availability.",
+        "The candidate was made generally available to users.",
     )),
 )
 NEGATIVE_LIFECYCLE_OUTCOMES = (
@@ -161,7 +165,7 @@ class AuditLogTests(unittest.TestCase):
     def audit(self):
         return audit_log(self.log, self.index_path, self.root)
 
-    def assert_cli_status(self, status):
+    def assert_cli_status(self, status, error_code="EVIDENCE"):
         completed = subprocess.run(
             [sys.executable, "-B", str(SCRIPT), "--log", str(self.log),
              "--evidence", str(self.index_path), "--root", str(self.root)],
@@ -172,7 +176,7 @@ class AuditLogTests(unittest.TestCase):
         self.assertEqual(result["status"], status, result)
         self.assertEqual(completed.returncode, 1 if status == "FAIL" else 0, result)
         if status == "FAIL":
-            self.assertIn("EVIDENCE", [error["code"] for error in result["errors"]], result)
+            self.assertIn(error_code, [error["code"] for error in result["errors"]], result)
         else:
             self.assertEqual(result["errors"], [], result)
         return result
@@ -406,6 +410,24 @@ class AuditLogTests(unittest.TestCase):
                 with self.subTest(kind=kind, text=text):
                     self.write_claim(text, kind=kind, state=state)
                     self.assert_cli_status("FAIL")
+
+    def test_cli_unprefixed_negative_states_contradict_matching_receipts(self):
+        for kind, state, word in (
+            ("installation", "installed", "uninstalled"),
+            ("deployment", "deployed", "undeployed"),
+            ("release", "shipped", "unreleased"),
+            ("publication", "published", "unpublished"),
+        ):
+            for text in (
+                f"The candidate remained {word}.",
+                f"The candidate was {word}.",
+                f"Checks completed. The candidate remained {word}.",
+            ):
+                with self.subTest(kind=kind, text=text):
+                    self.write_claim(text, kind=kind, state=state)
+                    self.assert_cli_status("FAIL")
+                    self.write_claim(text)
+                    self.assert_cli_status("PASS")
 
     def test_cli_measured_candidate_negative_lifecycle_outcomes_pass(self):
         for _, _, noun in NEGATIVE_LIFECYCLE_OUTCOMES:
@@ -948,6 +970,47 @@ class AuditLogTests(unittest.TestCase):
         result = self.audit()
         self.assertEqual(result["status"], "FAIL")
         self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_cli_list_continuation_surface_links_are_checked(self):
+        readme = self.root / "README.md"
+        target = self.root / "latest.md"
+        for content in (
+            "- item\n\n    [latest](latest.md)\n",
+            "- item\n\n    [latest]\n\n    [latest]: latest.md\n",
+            "1. item\n\n    [latest](latest.md)\n",
+            "10. item\n\n    [latest](latest.md)\n",
+            "- item\n\n    - nested\n\n        [latest](latest.md)\n",
+            "> - item\n>\n>     [latest](latest.md)\n",
+            "+ item\n\n\t[latest](latest.md)\n",
+            "- item\n\n    [latest]:\n      latest.md\n\n    [latest]\n",
+            "- ```markdown\n  example\n\n[latest](latest.md)\n",
+        ):
+            with self.subTest(content=content):
+                readme.write_text(content, encoding="utf-8")
+                self.assert_cli_status("FAIL", error_code="BROKEN_SITE_LINK")
+                target.write_text("Synthetic surface.\n", encoding="utf-8")
+                try:
+                    result = self.assert_cli_status("PASS")
+                    self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                     ["latest.md"])
+                finally:
+                    target.unlink()
+
+    def test_code_in_list_items_and_after_lists_is_ignored(self):
+        for content in (
+            "- item\n\n      [latest](latest.md)\n",
+            "1. item\n\n       [latest](latest.md)\n",
+            "- item\n\n    - nested\n\n          [latest](latest.md)\n",
+            "- item\n\n    ```markdown\n    [latest](latest.md)\n    ```\n",
+            "- item\n\n    ~~~markdown\n    [latest](latest.md)\n    ~~~\n",
+            "- item\n\noutside paragraph\n\n    [latest](latest.md)\n",
+            "> - item\n>\n    [latest](latest.md)\n",
+        ):
+            with self.subTest(content=content):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
 
     def test_multiline_reference_surface_destinations_are_checked(self):
         readme = self.root / "README.md"

@@ -62,9 +62,14 @@ LIFECYCLE_PATTERNS = {
 # Multiword assertions carry the same deployment capability as direct verbs.
 LIFECYCLE_PATTERNS["deployed"] += (
     r"|(?:go(?:es|ing)?|went|gone) +live"
+    r"|(?:becom(?:e|es|ing)|became|made) +live"
     r"|(?:is|are|was|were|be|been) +(?:now +)?live"
     r"|(?:re|pre)?roll(?:s|ed|ing)?[ -]+out"
     + "|" + NEGATIVE_LIVE_PREDICATE
+)
+LIFECYCLE_PATTERNS["shipped"] += (
+    r"|reach(?:es|ed|ing)? +general +availability"
+    r"|(?:is|are|was|were|be|been|made) +generally +available"
 )
 LIFECYCLE_PATTERN = "|".join(LIFECYCLE_PATTERNS.values())
 RELEASE_WORDS = re.compile(
@@ -95,7 +100,7 @@ NEGATIVE_LIFECYCLE = re.compile(
     r"\b(?:(?:nothing(?: was)?|no|not(?: yet)?|never|"
     r"(?:was|is|were|are|did|does|do)n't|(?:has|have|had)n't been) "
     rf"(?:{LIFECYCLE_PATTERN})|(?:{LIFECYCLE_PATTERN}) {NEGATIVE_OUTCOME}"
-    rf"|{NEGATIVE_LIVE_PREDICATE})\b",
+    rf"|{NEGATIVE_LIVE_PREDICATE}|unreleased|uninstalled|undeployed|unpublished)\b",
     re.I,
 )
 MAX_JSON_DEPTH = 64
@@ -314,13 +319,42 @@ def markdown_targets(content):
     """Read inline/reference links outside fenced, indented, and inline code."""
     prose = []
     fence = None
+    fence_indent = 0
     paragraph = False
     definition_continuation = False
+    list_indents = []
+    previous_quote_depth = 0
     for line in content.splitlines():
+        quote_depth = 0
         quote = re.match(r"^ {0,3}>[ \t]?", line)
         while quote is not None:
+            quote_depth += 1
             line = line[quote.end():]
             quote = re.match(r"^ {0,3}>[ \t]?", line)
+        if quote_depth != previous_quote_depth:
+            list_indents.clear()
+        previous_quote_depth = quote_depth
+        line = line.expandtabs(4)
+        if line.strip():
+            indentation = len(line) - len(line.lstrip(" "))
+            while list_indents and indentation < list_indents[-1]:
+                list_indents.pop()
+        container_indent = list_indents[-1] if list_indents else 0
+        if fence is not None and container_indent < fence_indent:
+            fence = None
+            paragraph = False
+        line = line[container_indent:]
+        # Code indentation is relative to the list item's content column.
+        # Keep that column across blank lines and account for nested items.
+        item = re.match(r"^ {0,3}(?:[-+*]|\d{1,9}[.)])( +)(?=\S)", line)
+        thematic = re.fullmatch(
+            r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
+        if fence is None and item is not None and thematic is None:
+            padding = len(item[1])
+            content_start = item.end() - padding + (padding if padding <= 4 else 1)
+            list_indents.append(container_indent + content_start)
+            line = line[content_start:]
+            paragraph = False
         continuation = definition_continuation
         definition_continuation = False
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
@@ -333,6 +367,7 @@ def markdown_targets(content):
         if marker:
             prose.append("")
             fence = marker[1]
+            fence_indent = list_indents[-1] if list_indents else 0
             continue
         if not line.strip():
             prose.append("")
