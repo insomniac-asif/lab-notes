@@ -65,7 +65,7 @@ NEGATED_RELEASE = re.compile(
     re.I,
 )
 MAX_JSON_DEPTH = 64
-MARKDOWN_TITLE = r'''(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\))'''
+MARKDOWN_TITLE = r'''(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))'''
 HTML_BLOCK_TAGS = (
     "address|article|aside|base|basefont|blockquote|body|caption|center|col|"
     "colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|"
@@ -303,24 +303,30 @@ def markdown_inline_link(content, start):
         start += 1
         while content[start:start + 1] in (" ", "\t"):
             start += 1
+    if content[start:start + 1] == ")":
+        return "", start + 1
     destination = markdown_destination(content, start)
     if destination is not None:
         target, end = destination
         tail = re.match(rf"\s*(?:{MARKDOWN_TITLE})?\s*\)", content[end:])
-        if tail:
+        if tail and not re.search(r"\n[ \t]*\n", content[end:end + tail.end()]):
             return target, end + tail.end()
     return None
 
 
 def markdown_reference_target(content, label, end, references):
     """Resolve full, collapsed, or shortcut references after a bracketed label."""
-    if content[end:end + 1] == "(":
+    if content[end:end + 1] == "(" and markdown_inline_link(content, end) is not None:
         return None
     if content[end:end + 1] == "[":
         reference = markdown_label(content, end)
         # A malformed following label is literal text after a shortcut reference.
         if reference is not None:
-            label = reference[0] or label
+            following = reference[0]
+            if not following or (
+                following.strip() and re.fullmatch(r"(?:\\.|[^\[\]\\])*", following, re.S)
+            ):
+                label = following or label
     elif content[end:end + 1] == ":":
         return None
     return references.get(" ".join(label.casefold().split()))
@@ -490,6 +496,7 @@ def markdown_targets(content):
                     if visible[index] != "\n":
                         visible[index] = " "
     prose = "".join(visible)
+    inline_labels = set()
     for label_start, _, label_end in markdown_labels(prose, include_nested=True):
         if visible[label_start] != "[":
             continue
@@ -502,19 +509,20 @@ def markdown_targets(content):
             continue
         target, end = link
         targets.add(target)
+        inline_labels.add(label_start)
         if markdown_image_label(prose, label_start):
             # Image alt text renders no nested links or autolinks.
             for index in range(label_start + 1, label_end - 1):
                 if visible[index] != "\n":
                     visible[index] = " "
-        # Keep '(' so the reference pass cannot reinterpret an inline link.
+        # Hide inline destinations and titles from the remaining link scans.
         for index in range(label_end + 1, end):
             if visible[index] != "\n":
                 visible[index] = " "
     prose = "".join(visible)
     # An unresolved outer label can contain a rendered reference link.
     for start, label, end in markdown_labels(prose, include_nested=True):
-        if visible[start] != "[":
+        if visible[start] != "[" or start in inline_labels:
             continue
         target = markdown_reference_target(prose, label, end, references)
         if target is not None:

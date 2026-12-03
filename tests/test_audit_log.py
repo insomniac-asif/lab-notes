@@ -754,7 +754,9 @@ class AuditLogTests(unittest.TestCase):
     def test_shortcut_surface_reference_before_malformed_label_is_checked(self):
         target = self.root / "latest.md"
         for reference in ("[latest][", "[latest][unfinished",
-                          "[latest][unfinished\n\nstill literal]"):
+                          "[latest][unfinished\n\nstill literal]",
+                          "[latest][ ]", "[latest][ \t\n ]",
+                          "[latest][bad[inner]]"):
             for definition in ("[latest]: latest.md\n", "[latest]:\n  latest.md\n"):
                 with self.subTest(reference=reference, definition=definition):
                     (self.root / "README.md").write_text(
@@ -777,35 +779,86 @@ class AuditLogTests(unittest.TestCase):
 
     def test_cli_shortcut_surface_reference_before_malformed_label_is_checked(self):
         target = self.root / "latest.md"
-        (self.root / "README.md").write_text(
-            "[latest][\n\n[latest]: latest.md\n", encoding="utf-8")
-        for present in (False, True):
-            with self.subTest(present=present):
-                if present:
-                    target.write_text("Synthetic surface.\n", encoding="utf-8")
-                try:
-                    completed = subprocess.run(
-                        [sys.executable, "-B", str(SCRIPT), "--log", str(self.log),
-                         "--evidence", str(self.index_path), "--root", str(self.root)],
-                        cwd=PROJECT_ROOT, capture_output=True, text=True, check=False,
-                    )
-                    self.assertEqual(completed.stderr, "")
-                    self.assertEqual(completed.returncode, 0 if present else 1)
-                    result = json.loads(completed.stdout)
-                    self.assertEqual(result["status"], "PASS" if present else "FAIL", result)
+        for reference in ("[latest][", "[latest][ ]", "[latest][bad[inner]]",
+                          "[latest](unfinished"):
+            with self.subTest(reference=reference):
+                (self.root / "README.md").write_text(
+                    reference + "\n\n[latest]: latest.md\n", encoding="utf-8")
+                for present in (False, True):
+                    with self.subTest(present=present):
+                        if present:
+                            target.write_text("Synthetic surface.\n", encoding="utf-8")
+                        try:
+                            completed = subprocess.run(
+                                [sys.executable, "-B", str(SCRIPT), "--log", str(self.log),
+                                 "--evidence", str(self.index_path), "--root", str(self.root)],
+                                cwd=PROJECT_ROOT, capture_output=True, text=True, check=False,
+                            )
+                            self.assertEqual(completed.stderr, "")
+                            self.assertEqual(completed.returncode, 0 if present else 1)
+                            result = json.loads(completed.stdout)
+                            self.assertEqual(result["status"], "PASS" if present else "FAIL", result)
+                            self.assertEqual([error["code"] for error in result["errors"]],
+                                             [] if present else ["BROKEN_SITE_LINK"])
+                        finally:
+                            if present:
+                                target.unlink()
+
+    def test_shortcut_surface_reference_before_malformed_inline_link_is_checked(self):
+        target = self.root / "latest.md"
+        for reference in (
+            "[latest](unfinished", "[latest](<unfinished",
+            '[latest](latest.md "unfinished)', "[latest](bad(unbalanced)",
+            "[latest](latest.md extra)",
+            '[latest](notes.md "title\n\ncontinued")', "[latest](notes.md\n\n)",
+        ):
+            for definition in ("[latest]: latest.md\n", "[latest]:\n  latest.md\n"):
+                with self.subTest(reference=reference, definition=definition):
+                    (self.root / "README.md").write_text(
+                        reference + "\n\n" + definition, encoding="utf-8")
+                    result = self.audit()
+                    self.assert_failure(result)
                     self.assertEqual([error["code"] for error in result["errors"]],
-                                     [] if present else ["BROKEN_SITE_LINK"])
-                finally:
-                    if present:
+                                     ["BROKEN_SITE_LINK"])
+                    target.write_text("Synthetic surface.\n", encoding="utf-8")
+                    try:
+                        result = self.audit()
+                        self.assertEqual(result["status"], "PASS", result)
+                        self.assertEqual(result["errors"], [], result)
+                        self.assertEqual(result["site_surfaces"]["latest"].get("links"),
+                                         ["latest.md"])
+                    finally:
                         target.unlink()
 
+    def test_valid_inline_link_does_not_fall_back_to_shortcut(self):
+        for reference in (
+            "[latest](https://example.invalid/)", "[latest](notes.md)",
+            "[latest](<notes.md>)", '[latest](notes.md "title")',
+            "[latest]()", "[latest]( \t )", "[latest](\n )", "[latest](<>)",
+            '[latest](notes.md "title\ncontinued")',
+            "[latest](notes.md 'title\ncontinued')",
+            "[latest](notes.md (title\ncontinued))",
+        ):
+            with self.subTest(reference=reference):
+                (self.root / "README.md").write_text(
+                    reference + "\n\n[latest]: latest.md\n", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["errors"], [], result)
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
     def test_complete_undefined_reference_does_not_fall_back_to_shortcut(self):
-        (self.root / "README.md").write_text(
-            "[latest][undefined]\n\n[latest]: latest.md\n", encoding="utf-8")
-        result = self.audit()
-        self.assertEqual(result["status"], "PASS", result)
-        self.assertEqual(result["errors"], [], result)
-        self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+        for reference in (
+            "[latest][undefined]", "[latest][ \t undefined \t ]",
+            r"[latest][bad\[inner\]]", r"[latest][backslash\\]",
+        ):
+            with self.subTest(reference=reference):
+                (self.root / "README.md").write_text(
+                    reference + "\n\n[latest]: latest.md\n", encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["errors"], [], result)
+                self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
 
     def test_image_inside_link_does_not_suppress_outer_surface(self):
         for content in (
