@@ -37,9 +37,11 @@ LIFECYCLE_PATTERNS = {
     "deployed": r"deploy(?:s|ed|ing|ments?)?|roll(?:s|ed|ing)?[ -]*outs?|prod(?:uction)?",
     "served": (r"serv(?:e[ds]?|ing)|live|online|operational|"
                r"access(?:es|ed|ing|ib(?:le|ility))?|availab(?:le|ility)|"
-               r"(?:users?|customers?|clients?) +can +use"),
+               r"(?:users?|customers?|clients?) +can +use|"
+               r"(?:return(?:s|ed|ing)?|respond(?:s|ed|ing)?)(?: +with)? +HTTP +[1-5][0-9]{2}"),
     "shipped": r"ship(?:s|ped|ping)?|releas(?:e[ds]?|ing)|launch(?:es|ed|ing)?",
-    "published": r"publish(?:es|ed|ing)?|public(?:ations?|ly)?",
+    "published": (r"publish(?:es|ed|ing)?|public(?:ations?|ly)?|"
+                  r"post(?:s|ed|ing)? +to +(?:the +)?(?:web)?site"),
 }
 # Inflections and phrases retain their capability; detection is case insensitive.
 RELEASE_WORDS = re.compile(
@@ -256,6 +258,25 @@ def markdown_code_end(lines, number, start, delimiter):
     return None
 
 
+def markdown_container_line(line):
+    """Return content and its container continuation pattern, preserving code."""
+    continuation = ""
+    while True:
+        # A thematic break takes precedence over a list marker.
+        if re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line):
+            return line, continuation
+        marker = re.match(
+            r"^ {0,3}(?:>[ \t]?|(?:[-+*]|[0-9]{1,9}[.)])"
+            r"(?:[ \t]{1,4}(?![ \t])|[ \t]))", line)
+        if marker is None:
+            return line, continuation
+        if ">" in marker[0]:
+            continuation += r" {0,3}>[ \t]?"
+        else:
+            continuation += " {" + str(len(marker[0].expandtabs(4))) + "}"
+        line = line[marker.end():]
+
+
 def markdown_targets(content):
     """Read inline/reference links and URI autolinks outside code and comments."""
     prose = []
@@ -269,19 +290,31 @@ def markdown_targets(content):
     for number, line in enumerate(lines):
         if code_end is not None and number < code_end[0]:
             continue
-        marker = None if code_end is not None else re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        block_line, container = markdown_container_line(line)
         if fence is not None:
-            if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
-                    and not line[marker.end():].strip()):
-                fence = None
-                paragraph = False
-            continue
-        if marker and not in_comment:
-            fence = marker[1]
+            continuation = re.match(fence[1], line.expandtabs(4))
+            if continuation is not None:
+                fenced_line = line.expandtabs(4)[continuation.end():]
+                closing = re.fullmatch(r" {0,3}(`{3,}|~{3,})[ \t]*", fenced_line)
+                if (closing and closing[1][0] == fence[0][0]
+                        and len(closing[1]) >= len(fence[0])):
+                    fence = None
+                    paragraph = False
+                continue
+            if not line.strip() and ">" not in fence[1]:
+                continue
+            # A fence ends when its containing quote or list ends.
+            fence = None
+            paragraph = False
+        marker = None if code_end is not None else re.match(r"^ {0,3}(`{3,}|~{3,})", block_line)
+        # Backtick fence info strings cannot contain backticks; tilde info can.
+        if (marker and not in_comment
+                and (marker[1][0] != "`" or "`" not in block_line[marker.end():])):
+            fence = marker[1], container
             reference_pending = False
             prose.append("")
             continue
-        if (code_end is None and not in_comment and line.expandtabs(4).startswith("    ")
+        if (code_end is None and not in_comment and block_line.expandtabs(4).startswith("    ")
                 and not paragraph and not reference_pending):
             prose.append("")
             continue
@@ -307,7 +340,13 @@ def markdown_targets(content):
                 break
             visible.append(line[position:position + token.start()])
             if token[0] == "<!--":
-                in_comment = True
+                prefix, _ = markdown_container_line(line[:position + token.start()])
+                block_comment = re.fullmatch(r" {0,3}", prefix) is not None
+                # These openers are invalid inline, but still start HTML blocks.
+                if not block_comment and line[position + token.end():].startswith((">", "->")):
+                    visible.append(token[0])
+                else:
+                    in_comment = True
             elif token[0].startswith("\\"):
                 visible.append(token[0])
             else:
@@ -325,7 +364,7 @@ def markdown_targets(content):
             position += token.end()
         if code_end is not None:
             continue
-        line = "".join(visible)
+        line, _ = markdown_container_line("".join(visible))
         if not line.strip():
             prose.append("")
             paragraph = reference_pending = False
