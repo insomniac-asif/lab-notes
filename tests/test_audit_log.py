@@ -72,6 +72,30 @@ NOMINAL_AND_PREFIXED_LIFECYCLE_CLAIMS = (
         "The candidate was prepublished.",
     )),
 )
+LIFECYCLE_SYNONYM_CLAIMS = (
+    ("deployment", "deployed", (
+        "The candidate went live in production.",
+        "The candidate has gone live in production.",
+        "The candidate is now live in production.",
+        "The candidate rollout completed.",
+        "The candidate was rolled out to users.",
+        "We are rolling out the candidate.",
+    )),
+    ("release", "shipped", (
+        "The candidate was launched to users.",
+        "We did launch the candidate to users.",
+        "The candidate's launch completed.",
+        "The candidate was relaunched to users.",
+    )),
+)
+NEGATIVE_LIFECYCLE_OUTCOMES = (
+    ("installation", "installed", "installation"),
+    ("deployment", "deployed", "deployment"),
+    ("served_readback", "served", "serving"),
+    ("release", "shipped", "release"),
+    ("release", "shipped", "shipping"),
+    ("publication", "published", "publication"),
+)
 
 
 class AuditLogTests(unittest.TestCase):
@@ -351,6 +375,87 @@ class AuditLogTests(unittest.TestCase):
                 with self.subTest(kind=kind, text=text):
                     self.write_claim(text, kind=kind, state=state)
                     self.assert_cli_status("FAIL")
+
+    def test_cli_lifecycle_synonyms_require_matching_capability(self):
+        for kind, state, claims in LIFECYCLE_SYNONYM_CLAIMS:
+            for text in claims:
+                for proof_kind, proof_status, proof_state in (
+                    ("candidate_test", "actual", "candidate"),
+                    ("plan", "staged", "planned"),
+                    ("unknown_record", "unknown", "unknown"),
+                    *[(other_kind, "actual", other_state)
+                      for other_kind, other_state in LIFECYCLE_KINDS],
+                ):
+                    with self.subTest(text=text, proof=proof_kind):
+                        self.write_claim(text, kind=proof_kind, status=proof_status,
+                                         state=proof_state)
+                        self.assert_cli_status("PASS" if proof_kind == kind else "FAIL")
+
+    def test_cli_negative_lifecycle_outcomes_contradict_matching_receipts(self):
+        for kind, state, noun in NEGATIVE_LIFECYCLE_OUTCOMES:
+            for text in (
+                f"No {noun} occurred.",
+                f"{noun.capitalize()} did not occur.",
+                f"The {noun} did not happen.",
+                f"The {noun} has not yet occurred.",
+                f"The {noun} never completed.",
+                f"The {noun} didn't happen.",
+                f"Checks completed. No {noun} occurred.",
+                f"The {noun} did not happen, so checks stopped.",
+            ):
+                with self.subTest(kind=kind, text=text):
+                    self.write_claim(text, kind=kind, state=state)
+                    self.assert_cli_status("FAIL")
+
+    def test_cli_measured_candidate_negative_lifecycle_outcomes_pass(self):
+        for _, _, noun in NEGATIVE_LIFECYCLE_OUTCOMES:
+            for text in (
+                f"No {noun} occurred.",
+                f"{noun.capitalize()} did not occur.",
+                f"The {noun} did not happen.",
+            ):
+                with self.subTest(text=text):
+                    self.write_claim(text)
+                    self.assert_cli_status("PASS")
+
+    def test_cli_negative_outcome_exemption_requires_one_whole_assertion(self):
+        for text in (
+            "No release occurred?",
+            "No release occurred. The candidate was launched to users.",
+            "The release did not happen; the candidate went live instead.",
+            "The release did not happen. Actually it did.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_cli_status("FAIL")
+
+    def test_cli_negative_live_predicates_require_measured_candidate_proof(self):
+        for text in (
+            "The candidate was not live.",
+            "The fixture is not yet live.",
+            "The candidate did not go live.",
+            "No rollout occurred.",
+        ):
+            for kind, status, state in (
+                ("candidate_test", "actual", "candidate"),
+                ("deployment", "actual", "deployed"),
+                ("plan", "staged", "planned"),
+                ("unknown_record", "unknown", "unknown"),
+            ):
+                with self.subTest(text=text, proof=kind):
+                    self.write_claim(text, kind=kind, status=status, state=state)
+                    self.assert_cli_status("PASS" if kind == "candidate_test" else "FAIL")
+
+    def test_cli_neutral_candidate_words_do_not_imply_lifecycle_effects(self):
+        for text in (
+            "The candidate checked a launchpad fixture.",
+            "The candidate kept a lively test transcript.",
+            "The candidate compared rolloutless synthetic fixtures.",
+            "The candidate used live test inputs.",
+        ):
+            with self.subTest(text=text):
+                self.write_claim(text)
+                self.assert_cli_status("PASS")
 
     def test_cli_measured_candidate_prefixed_lifecycle_negatives_pass(self):
         for word in ("preinstalled", "prereleased", "preshipped", "prepublished"):

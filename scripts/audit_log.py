@@ -36,10 +36,11 @@ LIFECYCLE_FORMS = {
     "installed": ("install", "installs", "installed", "installing",
                   "installation", "installations"),
     "deployed": ("deploy", "deploys", "deployed", "deploying",
-                 "deployment", "deployments"),
+                 "deployment", "deployments", "rollout", "rollouts"),
     "served": ("serve", "serves", "served", "serving"),
     "shipped": ("ship", "ships", "shipped", "shipping", "shipment", "shipments",
-                "release", "releases", "released", "releasing"),
+                "release", "releases", "released", "releasing",
+                "launch", "launches", "launched", "launching"),
     "published": ("publish", "publishes", "published", "publishing",
                   "publication", "publications"),
 }
@@ -51,22 +52,50 @@ LIFECYCLE_ALIASES = {
     for prefix in (("",) if state == "served" else ("", "re", "pre"))
     for word in words
 }
-LIFECYCLE_PATTERN = "|".join(
-    re.escape(word) for word in sorted(LIFECYCLE_ALIASES, key=len, reverse=True)
+NEGATIVE_LIVE_PREDICATE = r"(?:is|are|was|were|be|been) (?:not(?: yet)?|never) (?:now )?live"
+LIFECYCLE_PATTERNS = {
+    state: "|".join(re.escape(word) for word in
+                    sorted(LIFECYCLE_ALIASES, key=len, reverse=True)
+                    if LIFECYCLE_ALIASES[word] == state)
+    for state in LIFECYCLE_FORMS
+}
+# Multiword assertions carry the same deployment capability as direct verbs.
+LIFECYCLE_PATTERNS["deployed"] += (
+    r"|(?:go(?:es|ing)?|went|gone) +live"
+    r"|(?:is|are|was|were|be|been) +(?:now +)?live"
+    r"|(?:re|pre)?roll(?:s|ed|ing)?[ -]+out"
+    + "|" + NEGATIVE_LIVE_PREDICATE
 )
-RELEASE_WORDS = re.compile(rf"\b({LIFECYCLE_PATTERN})\b", re.I)
+LIFECYCLE_PATTERN = "|".join(LIFECYCLE_PATTERNS.values())
+RELEASE_WORDS = re.compile(
+    r"\b(?:" + "|".join(rf"(?P<{state}>{pattern})"
+                        for state, pattern in LIFECYCLE_PATTERNS.items()) + r")\b",
+    re.I,
+)
+LIFECYCLE_OUTCOME = r"(?:occur(?:s|red)?|happen(?:s|ed)?|complet(?:e|es|ed)|succeed(?:s|ed)?)"
+NEGATIVE_OUTCOME = (
+    r"(?:(?:(?:did|does|do|has|have|had|is|are|was|were) +)?"
+    r"(?:not(?: +yet)?|never)|(?:did|does|do|has|have|had|is|are|was|were)n't) "
+    + LIFECYCLE_OUTCOME
+)
+NEGATED_OUTCOME_ASSERTION = (
+    rf"(?:no (?:{LIFECYCLE_PATTERN}) {LIFECYCLE_OUTCOME}"
+    rf"|(?:the )?(?:{LIFECYCLE_PATTERN}) {NEGATIVE_OUTCOME})"
+)
 # Exempt only a whole, narrowly defined negative assertion, never a clause.
 NEGATED_RELEASE = re.compile(
-    r"(?:nothing(?: was)?|not(?: yet)?|never|"
-    r"(?:it|the (?:candidate|fixture)) (?:was|is) not(?: yet)?) "
-    rf"(?:{LIFECYCLE_PATTERN})[.!]",
+    r"(?:(?:nothing(?: was)?|not(?: yet)?|never|"
+    r"(?:it|the (?:candidate|fixture)) (?:was|is|did) not(?: yet)?) "
+    rf"(?:{LIFECYCLE_PATTERN})|{NEGATED_OUTCOME_ASSERTION}"
+    rf"|(?:it|the (?:candidate|fixture)) {NEGATIVE_LIVE_PREDICATE})[.!]",
     re.I,
 )
 # Detect direct negative clauses even when they are not the whole claim.
 NEGATIVE_LIFECYCLE = re.compile(
-    r"\b(?:nothing(?: was)?|not(?: yet)?|never|"
+    r"\b(?:(?:nothing(?: was)?|no|not(?: yet)?|never|"
     r"(?:was|is|were|are|did|does|do)n't|(?:has|have|had)n't been) "
-    rf"(?:{LIFECYCLE_PATTERN})\b",
+    rf"(?:{LIFECYCLE_PATTERN})|(?:{LIFECYCLE_PATTERN}) {NEGATIVE_OUTCOME}"
+    rf"|{NEGATIVE_LIVE_PREDICATE})\b",
     re.I,
 )
 MAX_JSON_DEPTH = 64
@@ -552,11 +581,11 @@ def audit_log(log_path, evidence_path, repo_root=None):
                     raise AuditError("Negative lifecycle wording contradicts the declared lifecycle state")
                 negative_assertion = (receipt["kind"] == "candidate_test"
                                       and NEGATED_RELEASE.fullmatch(text) is not None)
-                if (any(LIFECYCLE_ALIASES[word.lower()] != state
-                        for word in RELEASE_WORDS.findall(source_id))
+                if (any(match.lastgroup != state
+                        for match in RELEASE_WORDS.finditer(source_id))
                         or (not negative_assertion
-                            and any(LIFECYCLE_ALIASES[word.lower()] != state
-                                    for word in RELEASE_WORDS.findall(text)))):
+                            and any(match.lastgroup != state
+                                    for match in RELEASE_WORDS.finditer(text)))):
                     raise AuditError("Release wording requires its own matching lifecycle receipt")
                 result["source_map"].append({
                     "source": source_path.relative_to(root).as_posix(), "sha256": digest,
