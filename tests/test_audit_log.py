@@ -674,6 +674,13 @@ class AuditLogTests(unittest.TestCase):
         self.assert_failure(result)
         self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
 
+    def test_missing_mixed_container_multiline_reference_definition_fails(self):
+        (self.root / "README.md").write_text(
+            "[latest]\n\n- > [latest]:\n  >   latest.md\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
     def test_container_fence_cannot_shadow_real_reference_definition(self):
         (self.root / "README.md").write_text(
             "> ```markdown\n"
@@ -698,6 +705,20 @@ class AuditLogTests(unittest.TestCase):
                 self.assert_failure(result)
                 self.assertIn("BROKEN_SITE_LINK",
                               [error["code"] for error in result["errors"]])
+
+    def test_nested_list_fence_cannot_shadow_link_after_inner_list(self):
+        (self.root / "README.md").write_text(
+            "- - ```\n    example\n\n  [latest](latest.md)\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_invalid_backtick_fence_info_cannot_shadow_surface_link(self):
+        (self.root / "README.md").write_text(
+            "```bad`info\n[latest](latest.md)\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
 
     def test_missing_nested_list_reference_definition_fails(self):
         (self.root / "README.md").write_text(
@@ -726,6 +747,13 @@ class AuditLogTests(unittest.TestCase):
             "[latest]\n\n[latest]:\n  latest.md\n", encoding="utf-8")
         result = self.audit()
         self.assertEqual(result["status"], "FAIL")
+        self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
+
+    def test_missing_multiline_inline_surface_destination_fails(self):
+        (self.root / "README.md").write_text(
+            "[latest](\n  latest.md\n)\n", encoding="utf-8")
+        result = self.audit()
+        self.assert_failure(result)
         self.assertIn("BROKEN_SITE_LINK", [error["code"] for error in result["errors"]])
 
     def test_multiline_reference_surface_destinations_are_checked(self):
@@ -823,6 +851,7 @@ class AuditLogTests(unittest.TestCase):
     def test_code_only_surface_link_examples_are_ignored(self):
         for style, content in (
             ("inline", "Example: `[latest](latest.md)`\n"),
+            ("multiline_inline", "`example\n[latest](latest.md)\n`\n"),
             ("fenced", "```markdown\n[latest](latest.md)\n```\n"),
             ("reference", "~~~markdown\n[latest]\n\n[latest]: latest.md\n~~~\n"),
             ("multiline_reference", "~~~markdown\n[latest]\n\n[latest]:\n  latest.md\n~~~\n"),
@@ -840,6 +869,25 @@ class AuditLogTests(unittest.TestCase):
                 result = self.audit()
                 self.assertEqual(result["status"], "PASS", result)
                 self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_indented_code_in_new_containers_is_ignored(self):
+        for container, content in (
+            ("blockquote", "outer\n>     [latest](latest.md)\n"),
+            ("list", "outer\n-     [latest](latest.md)\n"),
+        ):
+            with self.subTest(container=container):
+                (self.root / "README.md").write_text(content, encoding="utf-8")
+                result = self.audit()
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(
+                    result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
+
+    def test_surface_link_syntax_inside_inline_title_is_ignored(self):
+        (self.root / "README.md").write_text(
+            '[outer](https://example.invalid "[latest](latest.md)")\n', encoding="utf-8")
+        result = self.audit()
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["site_surfaces"]["latest"]["status"], "NOT_PRESENT")
 
     def test_indented_code_inside_blockquote_is_ignored(self):
         (self.root / "README.md").write_text(

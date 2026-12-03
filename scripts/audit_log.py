@@ -165,6 +165,19 @@ def markdown_destination(content, start):
     return html_character_references("".join(target)), position
 
 
+def markdown_link_whitespace(content, start):
+    """Skip inline-link whitespace, including at most one line ending."""
+    position = start
+    while content[position:position + 1] in (" ", "\t"):
+        position += 1
+    line_ending = re.match(r"\r\n?|\n", content[position:])
+    if line_ending is not None:
+        position += line_ending.end()
+        while content[position:position + 1] in (" ", "\t"):
+            position += 1
+    return position
+
+
 def html_character_references(value):
     """Decode the semicolon-terminated character references CommonMark accepts."""
     return HTML_CHARACTER_REFERENCE.sub(lambda match: html.unescape(match[0]), value)
@@ -208,6 +221,52 @@ def markdown_labels(content):
             position += 1
 
 
+def markdown_without_code_spans(content):
+    """Remove matched backtick code spans while preserving their line endings."""
+    prose = []
+    position = 0
+    while position < len(content):
+        opening = content.find("`", position)
+        if opening == -1:
+            prose.append(content[position:])
+            break
+        opening_end = opening
+        while content[opening_end:opening_end + 1] == "`":
+            opening_end += 1
+        slash_count = 0
+        before = opening - 1
+        while before >= 0 and content[before] == "\\":
+            slash_count += 1
+            before -= 1
+        if slash_count % 2:
+            prose.append(content[position:opening_end])
+            position = opening_end
+            continue
+        run_length = opening_end - opening
+        search = opening_end
+        closing_end = None
+        while search < len(content):
+            closing = content.find("`", search)
+            if closing == -1:
+                break
+            candidate_end = closing
+            while content[candidate_end:candidate_end + 1] == "`":
+                candidate_end += 1
+            if candidate_end - closing == run_length:
+                closing_end = candidate_end
+                break
+            search = candidate_end
+        if closing_end is None:
+            prose.append(content[position:opening_end])
+            position = opening_end
+            continue
+        prose.append(content[position:opening])
+        prose.append("".join(
+            char for char in content[opening:closing_end] if char in "\r\n"))
+        position = closing_end
+    return "".join(prose)
+
+
 def markdown_container_prefix(prefix):
     """Return the consumed CommonMark container prefix and quote depth."""
     position = 0
@@ -234,20 +293,49 @@ def markdown_definition_prefix(prefix):
 
 def markdown_fence(line):
     """Find a fenced-code marker at the start of CommonMark container content."""
-    return next(
-        (marker for marker in re.finditer(r"(`{3,}|~{3,})", line)
-         if markdown_definition_prefix(line[:marker.start()])),
-        None,
-    )
+    for marker in re.finditer(r"(`{3,}|~{3,})", line):
+        if not markdown_definition_prefix(line[:marker.start()]):
+            continue
+        if marker[1][0] == "`" and "`" in line[marker.end():]:
+            continue
+        return marker
+    return None
 
 
 def markdown_list_item(line):
     """Return a list marker's indentation and logical content."""
-    marker = re.match(
-        r"^( {0,3})(?:[*+-]|\d{1,9}[.)])( {1,4})(.*)$", line)
+    marker = re.match(r"^( {0,3})(?:[*+-]|\d{1,9}[.)])", line)
     if marker is None:
         return None
-    return len(marker[1]), marker.start(3), marker[3]
+    if marker.end() == len(line):
+        return len(marker[1]), marker.end() + 1, ""
+    if line[marker.end()] != " ":
+        return None
+    space_end = marker.end()
+    while line[space_end:space_end + 1] == " ":
+        space_end += 1
+    padding = space_end - marker.end()
+    content_start = marker.end() + (padding if padding <= 4 else 1)
+    return len(marker[1]), content_start, line[content_start:]
+
+
+def markdown_nested_list_indent(prefix):
+    """Return indentation contributed by list containers in a fence prefix."""
+    position = 0
+    indentation = 0
+    while position < len(prefix):
+        remainder = prefix[position:]
+        quote = re.match(r" {0,3}>[ \t]?", remainder)
+        if quote is not None:
+            position += quote.end()
+            continue
+        item = re.match(
+            r" {0,3}(?:[*+-]|\d{1,9}[.)])[ \t]{1,4}", remainder)
+        if item is None:
+            break
+        indentation += item.end()
+        position += item.end()
+    return indentation
 
 
 def markdown_blockquote_prefix(line, depth):
@@ -281,6 +369,7 @@ def markdown_targets(content):
     fence_quote_depth = 0
     fence_list_indent = 0
     paragraph = False
+    previous_quote_depth = 0
     definition_continuation = False
     list_indents = []
     for raw_line in content.splitlines():
@@ -288,6 +377,9 @@ def markdown_targets(content):
         definition_continuation = False
         line = raw_line.expandtabs(4)
         line, quote_depth = markdown_blockquote_content(line)
+        if quote_depth > previous_quote_depth:
+            paragraph = False
+        previous_quote_depth = quote_depth
         while list_indents and list_indents[-1][1] > quote_depth:
             list_indents.pop()
         indentation = len(line) - len(line.lstrip(" "))
@@ -306,6 +398,7 @@ def markdown_targets(content):
                 list_indents.pop()
             list_indents.append((content_indent, quote_depth))
             if not continuation:
+                paragraph = False
                 line = item_content
         elif line.strip():
             indentation = len(line) - len(line.lstrip(" "))
@@ -325,7 +418,7 @@ def markdown_targets(content):
             prose.append("")
             fence = marker[1]
             fence_quote_depth = quote_depth
-            fence_list_indent = (
+            fence_list_indent = markdown_nested_list_indent(line[:marker.start()]) + (
                 list_indents[-1][0]
                 if list_indents and list_indents[-1][1] == quote_depth
                 else 0
@@ -337,7 +430,7 @@ def markdown_targets(content):
             continue
         if line.expandtabs(4).startswith("    ") and not (paragraph or continuation):
             continue
-        prose.append(re.sub(r"(`+).*?\1", "", line))
+        prose.append(line)
         # Indented code cannot interrupt a paragraph. Headings, thematic breaks,
         # and reference definitions do not start paragraph continuations.
         definition = next(
@@ -358,7 +451,7 @@ def markdown_targets(content):
             or re.fullmatch(r" {0,3}(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})", line)
             or (paragraph and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line))
         )
-    prose = "\n".join(prose)
+    prose = markdown_without_code_spans("\n".join(prose))
     targets = set()
     references = {}
     labels = list(markdown_labels(prose))
@@ -379,24 +472,29 @@ def markdown_targets(content):
                 if quote_depth:
                     quote_end = markdown_blockquote_prefix(
                         prose[start:line_end], quote_depth)
-                    if quote_end is None:
-                        continue
-                    start += quote_end
+                    if quote_end is not None:
+                        start += quote_end
                 while prose[start:start + 1] in (" ", "\t"):
                     start += 1
             destination = markdown_destination(prose, start)
             if destination is not None:
                 references.setdefault(" ".join(label.lower().split()), destination[0])
-    for _, label, end in labels:
+    consumed_until = 0
+    for label_start, label, end in labels:
+        if label_start < consumed_until:
+            continue
         if prose[end:end + 1] == "(":
-            start = end + 1
-            while prose[start:start + 1] in (" ", "\t"):
-                start += 1
+            start = markdown_link_whitespace(prose, end + 1)
             destination = markdown_destination(prose, start)
             if destination is not None:
-                target, end = destination
-                if re.match(r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''', prose[end:]):
+                target, destination_end = destination
+                closing = re.match(
+                    r'''\s*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)''',
+                    prose[destination_end:],
+                )
+                if closing is not None:
                     targets.add(target)
+                    consumed_until = destination_end + closing.end()
             continue
         if prose[end:end + 1] == "[":
             reference = markdown_label(prose, end)
