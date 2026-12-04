@@ -1,0 +1,67 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-22",
+  "prepared_on": "2026-12-04",
+  "first_published_on": null,
+  "publication_status": "formatting revision draft, not published; the original record is live but its first publication date is not stated in the sources used",
+  "preparer": "Claude",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-22/",
+  "title": "One ordering choice changed the estimate",
+  "checkpoint": "America/New_York work date. Offline sensitivity check of one published paper sample.",
+  "evidence_scope": "Work date November 22 (America/New_York), prepared from the published record. A sensitivity check of one published paper sample, not a rerun of the separate 14-year backtest.",
+  "observations": [
+    "One ordering choice changed the estimate.",
+    "Using 1,359 records in the published Kill Test paper sample, I compared four ways to break ties when simultaneous entries compete for a single available slot. The highest and lowest estimates were 0.0264 R apart; the reference estimate was 0.0248 R. All four estimates remained positive in this sample. The exact study revision is public in the kill-test repository."
+  ],
+  "measurements": [
+    {
+      "label": "Published paper records",
+      "value": 1359,
+      "unit": "records",
+      "note": "Kill Test paper sample."
+    },
+    {
+      "label": "Tie-break methods compared",
+      "value": 4,
+      "unit": "methods",
+      "note": "Single available slot."
+    },
+    {
+      "label": "Spread between highest and lowest estimate",
+      "value": 0.0264,
+      "unit": "R",
+      "note": "Reference estimate 0.0248 R."
+    },
+    {
+      "label": "Reference estimate",
+      "value": 0.0248,
+      "unit": "R",
+      "note": "All four estimates positive in this sample."
+    }
+  ],
+  "not_shipped": "The separate 14-year backtest was not rerun. The result is not evidence of future returns.",
+  "next": "Keep the tie-break rule explicit when comparing paper results.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Published paper records",
+      "value": "1,359 records",
+      "note": "Kill Test paper sample."
+    },
+    {
+      "label": "Tie-break methods",
+      "value": "4 compared",
+      "note": "Simultaneous entries competing for one available slot."
+    },
+    {
+      "label": "High–low spread",
+      "value": "0.0264 R",
+      "note": "Reference estimate: 0.0248 R. All four estimates stayed positive."
+    }
+  ],
+  "provenance": "Work date November 22 (America/New_York); formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
+}

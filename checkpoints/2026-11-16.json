@@ -1,24 +1,51 @@
 {
   "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
   "work_date": "2026-11-16",
-  "work_timezone": "America/New_York",
-  "prepared_on": "2026-11-18",
-  "publication_status": "RELEASE_CANDIDATE",
-  "publication_date": "2026-11-18",
-  "publication_date_basis": "November 18 edition, pending independent review; deployment not attested.",
-  "coverage": "retrospective_selected_evidence",
+  "prepared_on": "2026-12-04",
+  "first_published_on": "2026-11-18",
+  "publication_status": "formatting revision draft, not published; replaces the 2026-11-18 checkpoint summary",
+  "preparer": "Claude",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-16/",
   "title": "A dashboard can be back without trading being back",
-  "evidence_scope": "Retrospective backfill for the completed November 16 workday in America/New_York (EST, UTC−05:00). Selected evidence, not a full-day account.",
+  "checkpoint": "America/New_York work date. Retrospective selected checkpoint, not an exhaustive activity history. The ABL1 paragraph was added December 4 from the owner's account.",
+  "evidence_scope": "Retrospective backfill for the November 16 workday (America/New_York), prepared from the published record. The ABL1 account was added December 4 from Asif’s report; no machine receipt exists because the host does not boot.",
   "observations": [
-    "At 18:43 EST (23:43 UTC), the recovery report recorded that the existing dashboard was responding on the main PC. Its market feed was about 11 minutes delayed in that check, not a live brokerage feed. The dashboard also mixed newer delayed quotes with older simulated positions and action text. A working page was therefore useful for observation, not a source of current trading signals.",
-    "No trading was enabled or carried out, and the lab’s core system was neither restored nor migrated in this checkpoint. The next dashboard check should show that quotes and historical simulation are clearly distinguished before anyone treats the display as operational guidance.",
-    "In a separate Pawsocks candidate, idle and curious poses could blend into one another. If a second change arrived mid-blend, it started from the pose already on screen rather than snapping back to the old starting pose. Local checks covered interruption and completion, and verified that reduced motion used immediate pose changes instead of playing the blend.",
-    "The test used a rejected portrait fixture. The result is evidence about how the transition behaves, not approval of the art, a claim about all devices, or a public game release. Next, repeat the checks with an accepted character and review that character in context."
+    "A working dashboard is not a working trading system, and a smooth transition is not an approved character.",
+    "At 18:43 EST (23:43 UTC), the recovery report recorded that the existing dashboard was responding on the main PC. Its market feed was about 11 minutes delayed in that check, not a live brokerage feed, and the page mixed newer delayed quotes with older simulated positions and action text. The page was useful for observation, not as a source of current trading signals. No trading was enabled or carried out, and the lab's core system was neither restored nor migrated.",
+    "In a separate Pawsocks candidate, idle and curious poses could blend into one another. When a second change arrived mid-blend, the transition started from the pose already on screen rather than snapping back to the old starting pose. Local checks covered interruption and completion, and confirmed that reduced-motion mode switched poses immediately instead of playing the blend. The test used a rejected portrait fixture, so it shows how the transition behaves, not that the art is approved.",
+    "Added December 4, from Asif's account: on November 16 he installed 64 GB of DDR4 memory and a 512 GB M.2 SSD in ABL1, and the host has not completed POST since. The cause has not been diagnosed, and no machine receipt exists because the host does not boot."
   ],
-  "telemetry": [
-    "18:43 EST (23:43 UTC) dashboard report; market data about 11 minutes delayed at that check.",
-    "Isolated idle/curious transition, interruption and reduced-motion checks; rejected portrait fixture."
+  "measurements": [
+    {
+      "label": "Market feed delay at the 18:43 EST check",
+      "value": 11,
+      "unit": "minutes (approximate)",
+      "note": "About 11 minutes delayed in that check; not a live brokerage feed."
+    }
   ],
-  "boundary": "No trading or core migration in the recorded dashboard recovery; no Pawsocks art approval or public game deployment.",
-  "next": "Verify that delayed quotes and historical simulation are clearly distinguished; repeat transition checks with an accepted character."
+  "not_shipped": "No trading, core restoration or migration. No Pawsocks art approval, cross-device claim or public game release. ABL1 did not return to service.",
+  "next": "Show that delayed quotes and historical simulation are clearly distinguished before the dashboard is treated as guidance; repeat the transition checks with an accepted character; diagnose ABL1's failure to POST.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Market feed delay",
+      "value": "≈11 minutes, at one check",
+      "note": "Not a live brokerage feed."
+    },
+    {
+      "label": "Pawsocks transition",
+      "value": "Tested",
+      "note": "Interruption, completion and reduced-motion checks on a rejected portrait fixture."
+    },
+    {
+      "label": "ABL1",
+      "value": "No POST",
+      "note": "Owner report since the November 16 memory and SSD upgrade. Cause not diagnosed."
+    }
+  ],
+  "provenance": "Retrospective backfill for the November 16 workday (America/New_York), November 18 edition; formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
 }

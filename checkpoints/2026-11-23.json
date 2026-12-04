@@ -1,0 +1,49 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-23",
+  "prepared_on": "2026-12-04",
+  "first_published_on": null,
+  "publication_status": "formatting revision draft, not published; the original record is live but its first publication date is not stated in the sources used",
+  "preparer": "Claude",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-23/",
+  "title": "What a worker returned, and what the browser remembers",
+  "checkpoint": "America/New_York work date. Selected checkpoint; both checks ran outside production.",
+  "evidence_scope": "Work date November 23 (America/New_York), prepared from the published record. Both checks ran in an isolated set or a detached copy, not in production.",
+  "observations": [
+    "What a worker returned and what the owner can see are separate facts.",
+    "An isolated set of 13 cases tested the distinction between a worker's result and an owner-visible receipt. In a separate browser check, navigating forward restored a stale verdict. A fix in a detached copy passed an independent test that used the browser's back/forward cache and observed no duplicate status writes."
+  ],
+  "measurements": [
+    {
+      "label": "Worker receipt cases",
+      "value": 13,
+      "unit": "cases",
+      "note": "Isolated set."
+    }
+  ],
+  "not_shipped": "Neither check established production delivery. The browser fix was not released.",
+  "next": "Check production separately before reporting restored delivery or navigation.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Worker receipt cases",
+      "value": "13 isolated cases",
+      "note": "Worker result versus owner-visible receipt."
+    },
+    {
+      "label": "Duplicate status writes",
+      "value": "None",
+      "note": "Observed in the independent back/forward-cache test."
+    },
+    {
+      "label": "Browser fix",
+      "value": "Unreleased",
+      "note": "Tested in a detached copy only."
+    }
+  ],
+  "provenance": "Work date November 23 (America/New_York); formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
+}

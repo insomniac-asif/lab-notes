@@ -1,0 +1,115 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-02",
+  "prepared_on": "2026-12-04",
+  "first_published_on": "2026-12-04",
+  "preparer": "Claude",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-02/",
+  "title": "A fix that broke a published check",
+  "checkpoint": "America/New_York work date. Prepared December 4 from public repository history and December 4 test re-runs; not an exhaustive activity history.",
+  "evidence_scope": "Prepared December 4 from public repository history and December 4 test re-runs; first published 2026-12-04. The three able-origin test files that require PyTorch were not re-run.",
+  "observations": [
+    "A hardening pass found real defects across nine repositories, and one of its fixes invalidated a published check.",
+    "Thirty-three commits landed on the default branches of nine public repositories. Most followed the same method: write the failing regression first, change only the files the task allowed, and confirm that deliberately broken copies of the code fail the new tests. Several tests exposed defects rather than adding coverage. receipts scored an empty self-evaluation corpus as perfect; it now refuses to score one. honest-quant read a negative reported confidence as positive; negative values now clamp to zero, and NaN or infinite confidence is rejected before calibration is computed. In abl-core, persisted memory-type labels could forge prompt-provenance records; the labels are now encoded. vivarium's sprite-atlas check missed color-only changes when transparency was unchanged; it now fails them.",
+    "Other changes were narrower. egress-guard now reports directory traversal errors and a missing scan root instead of dropping them. honest-confidence requires true boolean values in its refutation verdict and passes the same evidence through both decision gates. abl-demo freezes each message's recipients at publication, so a new subscriber starts with the next message. toolcall-rescue no longer lets a trailing comment close a Hermes wrapper early.",
+    "The cost was in able-origin. Two commits edited `model.py`: one bounds top-k sampling by vocabulary size, the other validates attention-head geometry at construction. The November 30 capsule pins `model.py` by digest, so its validator now exits with \"source digest mismatch: model.py\", and 10 of its 25 tests fail. Before these edits, the only failing checks on the test machine were ones that need a newer Git version; the additional failures follow from the digest mismatch. Both commit messages recorded that the capsule checks would fail."
+  ],
+  "measurements": [
+    {
+      "label": "Public commits on default branches",
+      "value": 33,
+      "unit": "commits",
+      "note": "Across 9 repositories."
+    },
+    {
+      "label": "abl-core",
+      "value": 291,
+      "unit": "tests passed",
+      "note": "December 4 re-run at the current version; 8 skipped."
+    },
+    {
+      "label": "abl-core skipped",
+      "value": 8,
+      "unit": "tests",
+      "note": "December 4 re-run."
+    },
+    {
+      "label": "egress-guard",
+      "value": 145,
+      "unit": "as recorded",
+      "note": "December 4 re-run; the entry gives the count without an outcome label."
+    },
+    {
+      "label": "honest-confidence",
+      "value": 77,
+      "unit": "as recorded",
+      "note": "December 4 re-run; the entry gives the count without an outcome label."
+    },
+    {
+      "label": "honest-quant",
+      "value": 109,
+      "unit": "as recorded",
+      "note": "December 4 re-run; the entry gives the count without an outcome label."
+    },
+    {
+      "label": "receipts",
+      "value": 120,
+      "unit": "as recorded",
+      "note": "December 4 re-run; the entry gives the count without an outcome label."
+    },
+    {
+      "label": "toolcall-rescue",
+      "value": 132,
+      "unit": "as recorded",
+      "note": "December 4 re-run; the entry gives the count without an outcome label."
+    },
+    {
+      "label": "vivarium Python",
+      "value": 79,
+      "unit": "as recorded",
+      "note": "December 4 re-run; the entry gives the count without an outcome label."
+    },
+    {
+      "label": "vivarium Node",
+      "value": 92,
+      "unit": "as recorded",
+      "note": "December 4 re-run; the entry gives the count without an outcome label."
+    },
+    {
+      "label": "able-origin capsule tests failed",
+      "value": 10,
+      "unit": "of 25",
+      "note": "Validator exit 1 at f03b227."
+    },
+    {
+      "label": "able-origin capsule tests passed",
+      "value": 15,
+      "unit": "of 25",
+      "note": "December 4 run."
+    }
+  ],
+  "not_shipped": "The capsule pin was not reissued, and the two edits were not moved behind it. The three able-origin test files that require PyTorch were not re-run on December 4. No independent review of the 33 commits was recorded.",
+  "next": "Reissue the capsule at the new source, or revert the two `model.py` edits until it can be reissued, and require that a change breaking an existing check is held rather than committed.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Default-branch commits",
+      "value": "33 across 9 repositories",
+      "note": "Most written regression-first."
+    },
+    {
+      "label": "Capsule tests failing",
+      "value": "10 of 25",
+      "note": "After the two model.py edits."
+    },
+    {
+      "label": "Capsule validator",
+      "value": "Exit 1 at f03b227",
+      "note": "\"source digest mismatch: model.py\""
+    }
+  ]
+}

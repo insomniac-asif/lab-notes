@@ -1,31 +1,62 @@
 {
   "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
   "work_date": "2026-11-17",
-  "work_timezone": "America/New_York",
-  "prepared_on": "2026-11-18",
-  "publication_status": "RELEASE_CANDIDATE",
-  "publication_date": "2026-11-18",
-  "publication_date_basis": "November 18 edition, pending independent review; deployment not attested.",
-  "coverage": "retrospective_selected_evidence",
+  "prepared_on": "2026-12-04",
+  "first_published_on": "2026-11-18",
+  "publication_status": "formatting revision draft, not published; replaces the 2026-11-18 checkpoint summary",
+  "preparer": "Claude",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-17/",
   "title": "Make retry feel like continuing, not starting over",
-  "evidence_scope": "Retrospective backfill for the completed November 17 workday in America/New_York (EST, UTC−05:00). Selected evidence, not a full-day account.",
+  "checkpoint": "America/New_York work date. Retrospective selected checkpoint, not an exhaustive activity history.",
+  "evidence_scope": "Retrospective backfill for the November 17 workday (America/New_York), prepared from the published record. Local browser flows and a backend test, not a public deployment.",
   "observations": [
-    "The local Pawsocks prototype set a 44-pixel minimum height on its activity choice buttons. The keyboard repair helped players stay in the activity: the choices received focus when they appeared, and focus moved to the relevant control on retry or completion. Five browser flows ran against the actual local source, and the mobile pass checked target bounds at widths of 320, 390, 768 and 1280 pixels. That is a result about these controls, not a finding that the old layout violated a standard.",
-    "The puppy and bunny choices are text-only pretend play. An unfinished choice can reset on reload; a completed activity was still saved in the tested flows.",
-    "Sock Match retained the completed round when a save could not be confirmed, so a player could retry the same event rather than play the round again. The November 17 evening run covered nine local browser cases, including lost replies, timeouts and focus preservation. A separate backend test forced a failure during the save: both the state and reward writes rolled back, the same event could then commit once, and a duplicate retry added no reward.",
-    "None of these changes went public. The next gates are a visual and touch review on real devices and an end-to-end save-and-reload check in the environment proposed for release."
+    "A retry should feel like continuing, not starting over.",
+    "The local Pawsocks prototype set a 44-pixel minimum height on its activity choice buttons. Choices now receive keyboard focus when they appear, and focus moves to the relevant control on retry or completion. Five browser flows ran against the actual local source, and the mobile pass checked target bounds at widths of 320, 390, 768 and 1280 pixels. The puppy and bunny choices are text-only pretend play; an unfinished choice can reset on reload, while a completed activity stayed saved in the tested flows.",
+    "Sock Match now keeps a completed round when a save cannot be confirmed, so a player retries the same event rather than replaying the round. The evening run covered nine local browser cases, including lost replies, timeouts and focus preservation. A separate backend test forced a failure during the save: both the state and reward writes rolled back, the same event could then commit once, and a duplicate retry added no reward."
   ],
-  "telemetry": [
-    "44-pixel minimum choice height; responsive checks at 320, 390, 768 and 1280 pixels.",
-    "Mobile activity: five actual-source browser flows. Sock Match: nine local actual-source browser cases plus a separate backend rollback and duplicate-retry check."
+  "measurements": [
+    {
+      "label": "Minimum choice-button height",
+      "value": 44,
+      "unit": "pixels",
+      "note": "Bounds checked at 320, 390, 768 and 1280 pixels wide."
+    },
+    {
+      "label": "Pawsocks browser flows",
+      "value": 5,
+      "unit": "flows",
+      "note": "Run against the actual local source."
+    },
+    {
+      "label": "Sock Match local browser cases",
+      "value": 9,
+      "unit": "cases",
+      "note": "Evening run; separate from the backend rollback test."
+    }
   ],
-  "boundary": "Local Pawsocks candidate only. The pictured choices are text-only, unfinished choices are not persisted, and these checks are not public deployment or final visual acceptance.",
-  "next": "Review touch and visuals on real devices, then repeat save and reload end to end in the proposed release environment.",
-  "image": {
-    "href": "/assets/lab/puppy-therian-choices-mobile.png",
-    "alt": "Pawsocks mobile activity screen offering two written choices for how a puppy might bring a toy home.",
-    "caption": "Captured November 17, 2026, during an actual local browser test with a synthetic test identity. The buttons offer text-only pretend play; this is not game animation or a public deployment.",
-    "width": 390,
-    "height": 844
-  }
+  "not_shipped": "None of these changes went public. No real-device visual or touch review; no end-to-end save-and-reload check in the release environment.",
+  "next": "Review the controls on real devices, then run a save-and-reload check end to end in the environment proposed for release.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Minimum choice height",
+      "value": "44 pixels",
+      "note": "Target bounds checked at widths of 320, 390, 768 and 1280 pixels."
+    },
+    {
+      "label": "Browser flows",
+      "value": "5 actual-source flows",
+      "note": "Choices receive focus when they appear; focus moves on retry or completion."
+    },
+    {
+      "label": "Sock Match browser cases",
+      "value": "9 local cases",
+      "note": "Including lost replies, timeouts and focus preservation."
+    }
+  ],
+  "provenance": "Retrospective backfill for the November 17 workday (America/New_York), November 18 edition; formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
 }

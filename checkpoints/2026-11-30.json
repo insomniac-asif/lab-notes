@@ -1,0 +1,78 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-30",
+  "prepared_on": "2026-12-04",
+  "first_published_on": "2026-12-04",
+  "preparer": "Claude",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-30/",
+  "title": "A capsule pins the source, not the run",
+  "checkpoint": "America/New_York work date. Prepared December 4 from public repository history and December 4 test re-runs; not an exhaustive activity history.",
+  "evidence_scope": "Prepared December 4 from public repository history and December 4 test re-runs; first published 2026-12-04. Counts recorded in commits are kept separate from the December 4 re-run.",
+  "observations": [
+    "A reproducibility capsule is useful only if it states exactly what can be checked from the source alone.",
+    "The able-origin repository gained a source-only reproducibility capsule. It pins the source files by digest, validates the tokenizer's structure, and refuses symlinks and Windows junctions anywhere on an artifact path. External artifacts are checked for presence without being read: their contents are reported as not checked, their provenance as unknown, the historical training run as unverified, and numerical replay as not run. The replay command exits with a deliberate BLOCKED status. The commit records 25 passing offline tests; independent review was still pending.",
+    "Two smaller changes tightened how evidence is counted. In abl-demo, a duplicate reply could erase a peer's recorded dissent, and an unrelated reply could count toward consensus. Both are fixed, with new coverage for dissent, duplicates, missing replies and timeouts, and the 3/3-or-human rule is unchanged. In futures-signal-engine, synthetic as-of and disjoint-window regressions now guard walk-forward splits, and window lengths of zero or less, which would allow overlap, are rejected. The 7 new tests pass.",
+    "A full run of the futures-signal-engine suite on December 4 gave 423 passed and 9 failed. Five failures come from tests that import a module the public snapshot does not include. One test expects a 2,500 drawdown limit while the shipped configuration sets 2,000. Three swing and sweep detection checks fail for reasons not yet established. The new leakage guards pass, but the repository as a whole is not green."
+  ],
+  "measurements": [
+    {
+      "label": "able-origin capsule offline tests passing (per the commit)",
+      "value": 25,
+      "unit": "tests",
+      "note": "Recorded in the commit; independent review pending."
+    },
+    {
+      "label": "futures-signal-engine new leakage-guard tests passing",
+      "value": 7,
+      "unit": "tests",
+      "note": "Separate from the full-suite run."
+    },
+    {
+      "label": "futures-signal-engine full suite passed",
+      "value": 423,
+      "unit": "tests",
+      "note": "December 4 re-run at 8543a7c."
+    },
+    {
+      "label": "futures-signal-engine full suite failed",
+      "value": 9,
+      "unit": "tests",
+      "note": "5 missing module, 1 drawdown value, 3 detection checks."
+    },
+    {
+      "label": "Public commits on default branches",
+      "value": 4,
+      "unit": "commits",
+      "note": "Across 4 repositories."
+    }
+  ],
+  "not_shipped": "No independent review of the capsule or the leakage guards was recorded. No model was loaded, trained or replayed for the capsule. No full-suite pass for futures-signal-engine.",
+  "next": "Complete the pending reviews, then resolve or document the 9 futures failures so the suite's state matches its README.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Full-suite passes",
+      "value": "423 tests, December 4",
+      "note": "futures-signal-engine, one run."
+    },
+    {
+      "label": "Full-suite failures",
+      "value": "9 tests",
+      "note": "5 missing module, 1 drawdown value, 3 detection checks."
+    },
+    {
+      "label": "Capsule offline tests",
+      "value": "25 passing per the commit",
+      "note": "Independent review still pending."
+    },
+    {
+      "label": "New leakage guards",
+      "value": "7 tests passing",
+      "note": "Walk-forward splits; separate from the capsule."
+    }
+  ]
+}

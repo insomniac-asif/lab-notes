@@ -1,0 +1,55 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-24",
+  "prepared_on": "2026-12-04",
+  "first_published_on": null,
+  "publication_status": "formatting revision draft, not published; the original record is live but its first publication date is not stated in the sources used",
+  "preparer": "Claude",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-24/",
+  "title": "On reviewing an agent’s return",
+  "checkpoint": "America/New_York work date. Selected checkpoint; fictional entries and a local journal.",
+  "evidence_scope": "Work date November 24 (America/New_York), prepared from the published record. Tests used fictional queue entries and a local journal.",
+  "observations": [
+    "Reviewing an agent's return starts with refusing the wrong cancellation and the duplicate submission.",
+    "Fictional queue entries tested whether the system refuses to cancel a job that changed or was already claimed, and leaves unrelated jobs alone. Three cases passed. In a separate local test, a worker saved a receipt but never received an acknowledgment; after restart it did not submit the same task again. Three journal checks passed."
+  ],
+  "measurements": [
+    {
+      "label": "Exact-cancellation cases passed",
+      "value": 3,
+      "unit": "cases",
+      "note": "Fictional queue entries."
+    },
+    {
+      "label": "Lost-acknowledgment journal checks passed",
+      "value": 3,
+      "unit": "checks",
+      "note": "Separate local test."
+    }
+  ],
+  "not_shipped": "No production job was cancelled, and live dispatch did not change.",
+  "next": "Verify the same narrow behavior against the authorized live system before relying on it.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Exact-cancellation cases",
+      "value": "3 passed",
+      "note": "Changed or claimed jobs refused; unrelated jobs left alone."
+    },
+    {
+      "label": "Journal checks",
+      "value": "3 passed",
+      "note": "No duplicate submission after restart."
+    },
+    {
+      "label": "Production jobs cancelled",
+      "value": "None",
+      "note": "Live dispatch did not change."
+    }
+  ],
+  "provenance": "Work date November 24 (America/New_York); formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
+}

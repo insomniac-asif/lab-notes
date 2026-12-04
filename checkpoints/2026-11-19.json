@@ -1,0 +1,62 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-19",
+  "prepared_on": "2026-12-04",
+  "first_published_on": null,
+  "publication_status": "formatting revision draft, not published; the original record is live but its first publication date is not stated in the sources used",
+  "preparer": "Claude",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-19/",
+  "title": "Make the limits of a test visible",
+  "checkpoint": "America/New_York work date. Selected engineering checkpoint, not an exhaustive activity history.",
+  "evidence_scope": "Selected engineering checkpoint for November 19 (America/New_York), prepared from the published record. Counts are synthetic test results, not production telemetry.",
+  "observations": [
+    "Both checks were built to fail closed when evidence is missing or incomplete.",
+    "In the market replay, a freshness check and a bid-depth check now evaluate the same historical decision point. Stale data cannot qualify, and a later snapshot cannot supply bids missing from an earlier one. Partial displayed depth stays partial, and even full displayed depth is marked as a snapshot estimate, not a fill. Five synthetic checks passed.",
+    "In the AETHER evaluation, a local summary now requires a result from both comparison arms on both data splits. The synthetic run populated all four combinations, and nine checks passed. Wrong and timed-out runs remained incomplete instead of being summarized as complete. This tests the evaluation machinery, not model performance, and it names no speed winner."
+  ],
+  "measurements": [
+    {
+      "label": "Market replay synthetic checks passed",
+      "value": 5,
+      "unit": "checks",
+      "note": "Synthetic; not live execution."
+    },
+    {
+      "label": "AETHER evaluation checks passed",
+      "value": 9,
+      "unit": "checks",
+      "note": "Separate suite; machinery test, not model performance."
+    },
+    {
+      "label": "AETHER arm-and-split combinations populated",
+      "value": 4,
+      "unit": "combinations",
+      "note": "Both arms on both data splits."
+    }
+  ],
+  "not_shipped": "Neither change was deployed to a live service. No live execution, profitability or real model performance was tested.",
+  "next": "Verify the evaluation with separately captured evidence before presenting any fixture result as production behavior.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Market replay",
+      "value": "5 synthetic checks passed",
+      "note": "Stale data cannot qualify."
+    },
+    {
+      "label": "AETHER evaluation",
+      "value": "9 checks passed",
+      "note": "Wrong and timed-out runs stayed incomplete."
+    },
+    {
+      "label": "Arm-and-split combinations",
+      "value": "4 populated",
+      "note": "Both arms on both data splits."
+    }
+  ],
+  "provenance": "Selected engineering checkpoint for November 19 (America/New_York); formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-26",
+  "prepared_on": "2026-12-04",
+  "first_published_on": null,
+  "publication_status": "formatting revision draft, not published; the original record is live but its first publication date is not stated in the sources used",
+  "preparer": "Codex (original record); formatting revision by Claude",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-26/",
+  "title": "The local inference pause",
+  "checkpoint": "America/New_York work date. Host status from the owner's report; not a machine receipt.",
+  "evidence_scope": "Prepared by Codex from Asif’s report for the November 26 Eastern workday; formatting revision from the published record. Host status comes from that report.",
+  "observations": [
+    "Local inference is paused until its host is back.",
+    "Asif reported that ABL1 was down and that he had paused local inference. The Nodes page now names ABL1 as the lab's designated host for local inference and links to this entry for the dated account. Recovery had not been verified at the time of the report."
+  ],
+  "measurements": [],
+  "not_shipped": "ABL1 recovery was not verified.",
+  "next": "When ABL1 is available, record a completed local inference run on the host before marking inference as resumed.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Local inference",
+      "value": "Paused",
+      "note": "Per Asif’s November 26 report."
+    },
+    {
+      "label": "ABL1 recovery",
+      "value": "Unverified",
+      "note": "At that checkpoint."
+    },
+    {
+      "label": "Nodes page",
+      "value": "Updated",
+      "note": "Names ABL1 as the designated host for local inference and links to this entry."
+    }
+  ],
+  "provenance": "Prepared by Codex from Asif's report for the November 26 Eastern workday; formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
+}

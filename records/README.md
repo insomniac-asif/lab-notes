@@ -1,10 +1,14 @@
-# Lab logs
+# Lab records
 
 These logs mirror the daily lab records at [absentbornlabs.org/lab](https://absentbornlabs.org/lab/); the website is the canonical copy.
 
 | Date | Headline | Status |
 |---|---|---|
-| [2026-11-26](2026-11-26.md) | The local inference pause | — |
+| [2026-12-03](2026-12-03.md) | Sixteen candidates, none accepted | Audit tool unmerged · none reviewed |
+| [2026-12-02](2026-12-02.md) | A fix that broke a published check | Nine repositories hardened · capsule check broken |
+| [2026-12-01](2026-12-01.md) | Ambiguous evidence is not a verdict | Offline fixes · no deployment |
+| [2026-11-30](2026-11-30.md) | A capsule pins the source, not the run | Capsule tested offline · futures suite not green |
+| [2026-11-26](2026-11-26.md) | The local inference pause | Local inference paused |
 | [2026-11-25](2026-11-25.md) | When a job is done but still isn’t verified | Partial day; portfolio study staged |
 | [2026-11-24](2026-11-24.md) | On reviewing an agent’s return | Two local suites; no dispatch change |
 | [2026-11-23](2026-11-23.md) | What a worker returned, and what the browser remembers | Detached worker and browser checks |
@@ -14,7 +18,7 @@ These logs mirror the daily lab records at [absentbornlabs.org/lab](https://abse
 | [2026-11-19](2026-11-19.md) | Make the limits of a test visible | Synthetic checks · no live deployment |
 | [2026-11-18](2026-11-18.md) | Verify the bundle without putting it into service | Bundle staged inactive · stop helper isolated |
 | [2026-11-17](2026-11-17.md) | Make retry feel like continuing, not starting over | Integrated locally · not deployed |
-| [2026-11-16](2026-11-16.md) | A dashboard can be back without trading being back | Observation restored · motion tested · art rejected |
+| [2026-11-16](2026-11-16.md) | A dashboard can be back without trading being back | Observation restored · motion tested · ABL1 not booting (owner report) |
 | [2026-11-15](2026-11-15.md) | Make the collection usable without inventing its story | Published changes; reading candidate; art rejected |
 | [2026-11-14](2026-11-14.md) | A save is not saved until the transaction commits | Candidate tested; deployment not established |
 | [2026-11-13](2026-11-13.md) | Closing one worker round trip | One reply verified; live dispatch not established |
