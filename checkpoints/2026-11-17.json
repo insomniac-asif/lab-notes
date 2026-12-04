@@ -1,0 +1,31 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-17",
+  "work_timezone": "America/New_York",
+  "prepared_on": "2026-11-18",
+  "publication_status": "RELEASE_CANDIDATE",
+  "publication_date": "2026-11-18",
+  "publication_date_basis": "November 18 edition, pending independent review; deployment not attested.",
+  "coverage": "retrospective_selected_evidence",
+  "title": "Make retry feel like continuing, not starting over",
+  "evidence_scope": "Retrospective backfill for the completed November 17 workday in America/New_York (EST, UTC−05:00). Selected evidence, not a full-day account.",
+  "observations": [
+    "The local Pawsocks prototype set a 44-pixel minimum height on its activity choice buttons. The keyboard repair helped players stay in the activity: the choices received focus when they appeared, and focus moved to the relevant control on retry or completion. Five browser flows ran against the actual local source, and the mobile pass checked target bounds at widths of 320, 390, 768 and 1280 pixels. That is a result about these controls, not a finding that the old layout violated a standard.",
+    "The puppy and bunny choices are text-only pretend play. An unfinished choice can reset on reload; a completed activity was still saved in the tested flows.",
+    "Sock Match retained the completed round when a save could not be confirmed, so a player could retry the same event rather than play the round again. The November 17 evening run covered nine local browser cases, including lost replies, timeouts and focus preservation. A separate backend test forced a failure during the save: both the state and reward writes rolled back, the same event could then commit once, and a duplicate retry added no reward.",
+    "None of these changes went public. The next gates are a visual and touch review on real devices and an end-to-end save-and-reload check in the environment proposed for release."
+  ],
+  "telemetry": [
+    "44-pixel minimum choice height; responsive checks at 320, 390, 768 and 1280 pixels.",
+    "Mobile activity: five actual-source browser flows. Sock Match: nine local actual-source browser cases plus a separate backend rollback and duplicate-retry check."
+  ],
+  "boundary": "Local Pawsocks candidate only. The pictured choices are text-only, unfinished choices are not persisted, and these checks are not public deployment or final visual acceptance.",
+  "next": "Review touch and visuals on real devices, then repeat save and reload end to end in the proposed release environment.",
+  "image": {
+    "href": "/assets/lab/puppy-therian-choices-mobile.png",
+    "alt": "Pawsocks mobile activity screen offering two written choices for how a puppy might bring a toy home.",
+    "caption": "Captured November 17, 2026, during an actual local browser test with a synthetic test identity. The buttons offer text-only pretend play; this is not game animation or a public deployment.",
+    "width": 390,
+    "height": 844
+  }
+}

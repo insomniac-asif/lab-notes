@@ -1,0 +1,80 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-07",
+  "prepared_on": "2026-11-07",
+  "first_published_on": "2026-11-07",
+  "preparer": "Codex",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-07/",
+  "title": "Use a fresh client for each observation",
+  "checkpoint": "Partial-day checkpoint through 2026-11-07T00:26:14.706253Z; not a full-day rollup.",
+  "evidence_scope": "Partial-day checkpoint through 00:26 UTC. One actual local-model review is separate from the four fake-client CPU checks and the uninstalled collector candidate.",
+  "observations": [
+    "The collector source reused a client after its request had closed it. One bounded local 27B model review completed in 56.442 seconds through the existing native route. Independent readback retained the original answer and matching model identity. No follow-up model call, retry or service restart was used to turn that result into a success.",
+    "The model agreed with the single-use client change and suggested an error-path check. Review kept the useful lifecycle explanation but narrowed its claim: no real resource leak had been demonstrated, and checking a closed flag alone would not prove that the collector created fresh clients. The model supplied review advice; Codex authored the implementation and stronger tests.",
+    "Peer review also found two reporting regressions in the first candidate: a later status failure could hide a successful model observation, and an explicit null job lost its earlier empty-mapping fallback. The second candidate retained the successful observation before the fallible read and restored that fallback. Four CPU tests passed against fake clients and the actual embedded collector functions, including distinct clients, caller cleanup, partial results and the null-job case."
+  ],
+  "measurements": [
+    {
+      "label": "Native review attempts",
+      "value": 1,
+      "unit": "actual model call",
+      "note": "No follow-up call or automatic retry."
+    },
+    {
+      "label": "Observed review duration",
+      "value": 56.442,
+      "unit": "seconds",
+      "note": "One bounded observation, not a throughput or general-quality benchmark."
+    },
+    {
+      "label": "Collector regression suite",
+      "value": 4,
+      "unit": "CPU checks passed",
+      "note": "Fake clients and actual embedded functions; no live collector acceptance."
+    }
+  ],
+  "not_shipped": "The corrected collector was not installed or run against the live system. One completed native review did not test repeated scheduling, a five-hour worker shift, autonomous feedback consumption, general model quality or a speedup. An older uncertain job remained unchanged.",
+  "next": "Exercise the corrected collector through its normal read-only route, retaining a successful first observation when the later status call fails and proving fresh-client cleanup without automatic retry.",
+  "limitations": [
+    "This is a public-safe documentary summary of retained receipts, not raw primary logs or a live health feed.",
+    "The one native review remains separate from the offline CPU tests. The corrected collector was not installed."
+  ],
+  "retrospective_audit": {
+    "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+    "work_date": "2026-11-07",
+    "prepared_on": "2026-11-12",
+    "first_published_on": "2026-11-12",
+    "preparer": "Codex",
+    "record_url": "https://absentbornlabs.org/lab/2026-11-07/",
+    "title": "Preserve the journal before replacing its writer",
+    "checkpoint": "UTC work dates, matching the existing daily archive. These are selected retrospective checkpoints, not exhaustive activity histories.",
+    "evidence_scope": "Added on November 12. The original 00:26 UTC checkpoint is preserved unchanged. Later observations are bounded by the 23:36 UTC Hub readback, not present-day telemetry.",
+    "observations": [
+      "The original entry above stops at 00:26 UTC. This addendum records later work on the research inbox and alert journal without rewriting what was known at that earlier checkpoint.",
+      "The installed Hub could read an empty research inbox and speaker history, but that was not a completed collection import. The harder problem was retention: the alert journal had reached 500 retained variants and rejected later submissions. A private native-source snapshot was checked against the earlier export; the retained payloads matched. The overflow counter had advanced, but the omitted payloads had never been saved and could not be reconstructed.",
+      "The late-day installed readback confirmed the polling controls and the preserved backup. Capture remained held. A separate successor package passed 100 source and memory controls plus six syntax checks after extraction, but it still lacked an accepted live writer. Those tests did not resume capture or establish filesystem durability.",
+      "The useful outcome was a protected starting point for recovery: retained records were kept intact, successful reads were distinguished from writes, and the uninstalled replacement stayed labelled as a candidate."
+    ],
+    "measurements": [
+      {
+        "label": "Original journal retained",
+        "value": 500,
+        "unit": "variants",
+        "note": "Verified snapshot and installed readback; not new events."
+      },
+      {
+        "label": "Successor source controls",
+        "value": 100,
+        "unit": "checks passed",
+        "note": "Separate candidate, not a live writer."
+      }
+    ],
+    "not_shipped": "No genuine collection import and reopen proof, active successor capture, recovered overflow payloads or continuous worker scheduling was established by this checkpoint.",
+    "next": "Connect the replacement to a guarded native writer, then verify one actual new observation and a normal reopen while showing the original journal is unchanged.",
+    "limitations": [
+      "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+      "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+      "The source review is selective, not an exhaustive daily activity inventory."
+    ]
+  }
+}

@@ -45,7 +45,7 @@ flowchart TD
 
 ## Reading the logs
 
-Logs land in `logs/`, newest first. If `logs/` is missing or sparse, see rule three — the repo went live with its disclosure before its first entry, and it stays empty until a day earns one.
+Logs land in `logs/`; [`logs/README.md`](logs/README.md) indexes them newest first. Each log mirrors its page on [absentbornlabs.org/lab](https://absentbornlabs.org/lab/), which is the canonical copy: the evidence companion first (status, evidence scope, checkpoint states, the stages, controls and where the claim stops), then the original narrative with its provenance line. Sanitized checkpoint summaries are in `checkpoints/` and charts in `evidence/`. A day with nothing real in it still gets no entry, so gaps in the dates are the rule holding.
 
 ## Limitations
 

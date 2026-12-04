@@ -1,0 +1,45 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-11",
+  "prepared_on": "2026-11-12",
+  "first_published_on": "2026-11-12",
+  "preparer": "Codex",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-11/",
+  "title": "Persist project context before claiming worker orchestration",
+  "checkpoint": "UTC work dates, matching the existing daily archive. These are selected retrospective checkpoints, not exhaustive activity histories.",
+  "evidence_scope": "Retrospective selected deployment and readback receipts, plus explicitly identified dated worker reports. Private project content is excluded.",
+  "observations": [
+    "A useful project workspace has to retain the decisions behind the work, not merely display another chat list. Dated progress reports described saving projects, sources, dependencies and task details. One report says the first real save exposed a defect that the earlier local checks had missed; retained hosted readbacks directly verify the project and history paths and preservation checks described below.",
+    "Later hosted readbacks checked the project and history paths. Preservation checks kept the existing saved data intact before synthetic QA. This matters because a successful test save would say little if it silently replaced the project context that was already there.",
+    "Authentication was another part of the same continuity problem. After a later sign-in correction, a fresh desktop login completed without a manual refresh and the project export stayed byte-identical. That verifies the recorded desktop recovery and preservation checks; it does not establish fresh phone sign-in or resolve every intermittent authentication failure.",
+    "A separate dated progress report records a Hermes task producing project-continuity QA cases through Codex. Its underlying task receipt was not recovered for this retrospective, so the result remains reported rather than independently verified here. It describes direct Hermes use. The bridge needed to dispatch and control Hermes from the project workspace remained unconnected, with the main worker controls disabled.",
+    "The historical project catalog also remained a reviewed preview. It was intended to distinguish original work from renamed or copied sessions, identify real artifacts and expose overstated completion claims. Saved context, a catalog preview and a reported review were separate pieces of progress. They did not yet demonstrate autonomous continuation across the fleet."
+  ],
+  "measurements": [],
+  "not_shipped": "No live workspace-to-worker dispatch, autonomous project continuation, live-session catalog import or public chatbot was established. Fresh phone sign-in and the separate sign-out issue remained unresolved in these checkpoints.",
+  "next": "Run one bounded task from the authenticated project workspace, retain its actual worker artifact, reopen the project and independently verify that the result and next action survive without a duplicate run.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "presentation_corrected_on": "2026-11-12",
+  "presentation_note": "Checkpoint cards are categorical observations, not measured counts. Earlier publication date retained.",
+  "checkpoint_states": [
+    {
+      "label": "Saved project context",
+      "value": "Intact",
+      "note": "Hosted readbacks and the sign-in correction retained the existing project export."
+    },
+    {
+      "label": "Desktop sign-in",
+      "value": "Verified",
+      "note": "A fresh desktop login completed without a manual refresh. Phone acceptance remains open."
+    },
+    {
+      "label": "Workspace execution",
+      "value": "Open",
+      "note": "Worker controls stayed disabled. A separately reported Hermes review did not establish dispatch from the workspace."
+    }
+  ]
+}

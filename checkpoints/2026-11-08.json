@@ -1,0 +1,38 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-08",
+  "prepared_on": "2026-11-12",
+  "first_published_on": "2026-11-12",
+  "preparer": "Codex",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-08/",
+  "title": "Recording again was not the same as staying healthy",
+  "checkpoint": "UTC work dates, matching the existing daily archive. These are selected retrospective checkpoints, not exhaustive activity histories.",
+  "evidence_scope": "Retrospective selected UTC checkpoints. Installed and physical readbacks are separate from later status reports; no claim of uninterrupted capture.",
+  "observations": [
+    "The first recovery milestone was deliberately small: record real observations without replacing the original full journal. The installed capture epoch accepted ten new observation variants with zero storage failures at its recorded check. The original 500 retained variants and missing historical overflow payloads remained separate.",
+    "The next change added bounded archive segments. A normal reopen preserved the existing records and recording continued. Later, the provider-view installation preserved a 973-variant chain; physical readback reached 1,019 committed variants across three segments. That demonstrated an actual boundary crossing, rather than only a synthetic rollover test.",
+    "The new provider view rendered cards, a graph and history in the authenticated desktop Hub. It labelled the supplied evidence as historical and current worker activity as unknown. The underlying bridge still returned 503, so a functioning panel was not proof that the remote workers or the ABL runtime were healthy.",
+    "Later dated reports again described capture as held and a further journal-preserving upgrade as uninstalled. The successful midday readback remains useful evidence, but it cannot be stretched into an all-day uptime claim."
+  ],
+  "measurements": [
+    {
+      "label": "Before provider-view install",
+      "value": 973,
+      "unit": "retained variants",
+      "note": "Cold-chain checkpoint before the normal restart."
+    },
+    {
+      "label": "Later physical readback",
+      "value": 1019,
+      "unit": "committed variants",
+      "note": "Three segments at 12:39 UTC; not a worker-job count."
+    }
+  ],
+  "not_shipped": "No continuous-capture guarantee, power-loss durability proof, recovery of missing overflow payloads, genuine collection import or healthy end-to-end worker bridge was established.",
+  "next": "Resolve the later held state from current journal evidence, then repeat one real capture-and-reopen check without treating the earlier successful read as fresh health.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ]
+}

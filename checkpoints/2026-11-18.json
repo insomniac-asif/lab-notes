@@ -1,0 +1,108 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-18",
+  "work_timezone": "America/New_York",
+  "prepared_on": "2026-11-18",
+  "publication_status": "RELEASE_CANDIDATE",
+  "publication_date": "2026-11-18",
+  "publication_date_basis": "November 18 edition, pending independent review; deployment not attested.",
+  "coverage": "partial_day_checkpoint",
+  "checkpoint_at": "2026-11-18T04:18:00-05:00",
+  "title": "Verify the bundle without putting it into service",
+  "evidence_scope": "Partial-day checkpoint through 04:18 EST on November 18, 2026, in America/New_York (UTC−05:00; 09:18 UTC). Selected evidence up to this cutoff, not a full-day account.",
+  "observations": [
+    "A code-only recovery bundle was staged, and independent readback verified the staged contents byte for byte against the reviewed bundle. Nothing was activated: no runtime state moved and no services were transferred or started. The staging tool also refuses an existing destination rather than merging into it. That makes the result useful as a checked copy, not evidence that the recovered system can take over.",
+    "The staging tool’s suite passed 32 checks on Windows and 30 on Linux, with two Windows-only cases skipped on Linux. Those tests do not establish what survives a crash or prove activation is safe.",
+    "A separate stop-helper candidate checked whether it could tell the intended process from a reused identity and refuse when ownership was unclear. It passed 40 tests each on Windows and Linux using simulated process observations. No live process was stopped or signaled. The new helper was not included in the staged bundle.",
+    "Before any live handback, review the exact code-only contents and a fresh staging plan, verify that a controlled test on the target matches the real launch and stop behavior, and review state transfer and activation separately. Neither a staged copy nor a simulated stop grants approval for those steps."
+  ],
+  "telemetry": [
+    "Stager: 32 passed on Windows; 30 passed and two Windows-only cases skipped on Linux.",
+    "Separate stop helper: 40 simulated-process fixtures passed on Windows and 40 on Linux."
+  ],
+  "boundary": "The bundle remains inactive. No state transfer, service activation, live stop or crash-durability proof; the new stop helper was not bundled.",
+  "next": "Review the exact bundle and fresh plan, check compatibility on the intended target under controlled conditions, and keep activation and state transfer separate.",
+  "latest_coverage": {
+    "coverage": "partial_day_checkpoint",
+    "checkpoint_at": "2026-11-18T12:30:00-05:00"
+  },
+  "checkpoint_updates": [
+    {
+      "checkpoint_id": "2026-11-18-0602-est",
+      "kind": "same_day_addendum",
+      "checkpoint_at": "2026-11-18T06:02:00-05:00",
+      "latest_selected_receipt_utc": "2026-11-18T11:01:20Z",
+      "prepared_at": "2026-11-18T06:30:44-05:00",
+      "review_state": "INDEPENDENT_FACTUAL_PRIVACY_REVIEW_ACCEPTED",
+      "assembly_state": "REVIEWED_CANDIDATE",
+      "prior_checkpoint_at": "2026-11-18T04:18:00-05:00",
+      "prior_checkpoint_retained": true,
+      "title": "Same-day addendum through 06:02 EST: A lost reply isn’t proof of a failed save",
+      "scope": "Partial-day coverage through 06:02 EST (11:02 UTC) on November 18, 2026, in America/New_York; original 04:18 EST checkpoint retained. Selected evidence, not a full-day account.",
+      "href": "/lab/2026-11-18/#addendum-0602-est",
+      "observations": [
+        "In the old browser fixture, the recovery worklist saved a note but lost the reply. Submitting the edited draft with a new request ID left two notes in the fixture. A separate failure showed the reverse confusion: a history refresh error could hide a save the worklist had already confirmed.",
+        "The revised page separates “save not confirmed” from “history couldn’t refresh.” A manual retry resends the original request ID and payload, not whatever is now in the draft. In the independently reviewed browser fixture, that retry left one saved note and kept the newer draft unsent; after a confirmed save, a failed history read left the confirmation visible and refresh issued only reads. The draft and pending retry live only in the open tab.",
+        "The worklist page and a separate worklist journal-admission change were deployed to the isolated local recovery service. The journal change was aimed at refusing unterminated records and over-cap appends. The temporary local chat journal got its own admission fix: fixture tests reproduced a new record joining an unterminated line and an append crossing the byte cap. The revised code refused both, and deployment preserved the existing conversation bytes. These checks assume cooperating writers and finite capacity; they do not guarantee recovery from a power loss."
+      ],
+      "boundary": "This was local recovery notes and chat, not a handback to the original ABL1 core or a return of its workers. Integration placed no orders, sent no outbound messages, and made no model calls.",
+      "next": "In a disposable on-disk fixture, drop a save reply after the write, restart the fixture service without reloading the tab, then retry. Pass only if the original ID resolves to exactly one stored record and the newer draft stays unsent.",
+      "telemetry": [
+        "Selected through 06:02 EST (11:02 UTC); latest selected deployment receipt at 11:01:20 UTC.",
+        "Synthetic worklist retry: one commit, one replay. The local worklist journal was empty before and after deployment."
+      ],
+      "illustration": {
+        "href": "/assets/lab/2026-11-18-worklist-retry.png",
+        "caption": "Chrome screenshot from a synthetic browser fixture, not live user data: the original note is pending confirmation and the edited draft has not been sent."
+      }
+    },
+    {
+      "checkpoint_id": "2026-11-18-0900-est",
+      "kind": "same_day_addendum",
+      "checkpoint_at": "2026-11-18T09:00:00-05:00",
+      "prior_checkpoint_at": "2026-11-18T06:02:00-05:00",
+      "prior_checkpoint_retained": true,
+      "prior_coverage": {
+        "coverage": "partial_day_checkpoint",
+        "checkpoint_at": "2026-11-18T06:02:00-05:00"
+      },
+      "title": "November 18 lab update — through 09:00 EST",
+      "scope": "Two changes shipped to the isolated local recovery tools after the 06:02 EST entry. This addendum covers selected work through 09:00 EST (14:00 UTC) on November 18, 2026, not the full day.",
+      "href": "/lab/2026-11-18/#addendum-0900-est",
+      "observations": [
+        "Recovery chat. You can now move within the chat page and return to the message box without losing your unsent draft. Browser checks on the deployed page confirmed draft preservation and focus at narrow and wide viewport widths, with private chat requests blocked. That check covers navigation within the open page, not draft recovery after a reload.",
+        "Market bars. Choose ES, NQ or GC and select Load / refresh bars to inspect up to 120 rows of open, high, low and close (OHLC) values. Changing the selection alone doesn’t fetch bars. If a refresh fails, the last successful table stays visible and is marked not current. This is a read-only view: bars may come from historical backfill, arrive late, or be grouped by when the relay received them. Recorded times aren’t verified exchange times. A successful load doesn’t establish freshness, and the bars are observations, not trading signals.",
+        "Both deployments preserved existing journal records and kept journal limits in place. Orders and outbound sends stayed disabled."
+      ],
+      "boundary": "Separate staging checkpoint. The code-only v3 observer handback bundle was staged and checked without replacing v1 or v2. No runtime state or ownership was transferred, and the bundle was not activated. The original ABL1 core and its workers were not restored by this work.",
+      "illustration": {
+        "href": "/assets/lab/2026-11-18-market-bars.png",
+        "caption": "Illustrative synthetic fixture in the actual recovery UI. The displayed clock is simulated and does not represent this update’s 09:00 EST coverage cutoff or capture time. Not live market prices or an ABL1 screenshot."
+      }
+    },
+    {
+      "checkpoint_id": "2026-11-18-1230-est",
+      "kind": "same_day_addendum",
+      "checkpoint_at": "2026-11-18T12:30:00-05:00",
+      "prior_checkpoint_at": "2026-11-18T09:00:00-05:00",
+      "prior_checkpoint_retained": true,
+      "prior_coverage": {
+        "coverage": "partial_day_checkpoint",
+        "checkpoint_at": "2026-11-18T09:00:00-05:00"
+      },
+      "title": "November 18, 2026 — Local recovery lab log",
+      "scope": "Selected work through 12:30 p.m. EST (17:30 UTC) on November 18, 2026; this addendum is not a full-day account. This is an addition to the recovery log, not a change to the status of the original ABL1. The work below is limited to the separate local recovery tools.",
+      "href": "/lab/2026-11-18/#addendum-1230-est",
+      "observations": [
+        "Recovery chat. Saved turns show their recorded completion time in UTC when available. That is not the time the message was sent. Older and Newer let readers page through conversations saved in the recovery chat, not ABL1’s original history. A storage panel shows the last checked size of the saved conversation against its storage limit, when a reading is available. That reading can be stale: it does not say whether chat is ready or whether the next reply will fit.",
+        "Recovery worklist. Task state changes now have an inline form for recording evidence. Invalid entries or a definite rejection leave the text in place for correction. Recording completion is an assertion, not independent verification. A task-state filter narrows the loaded search results without changing the notes; its count covers only the tasks already loaded. If those results are stale, task actions stay disabled. The local filter rollout was recorded before the cutoff; this entry does not include a browser check of the served filter.",
+        "Handback preparation. Reconciliation tools were staged and their file inventory was checked. They stayed inactive: no state was transferred and write control did not change hands."
+      ],
+      "boundary": "These changes did not restore trading or worker dispatch. The storage display was checked in a browser on the actual local recovery page using simulated responses, not live conversations or model calls.",
+      "illustration": {
+        "href": "/assets/lab/2026-11-18-recovery-storage.png",
+        "caption": "Synthetic browser fixture of the actual local recovery UI, not live data or the original ABL1. The size, age, and UTC time shown are test values; the displayed time is neither the screenshot capture time nor the cutoff."
+      }
+    }
+  ]
+}

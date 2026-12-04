@@ -1,0 +1,65 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-15",
+  "work_timezone": "America/New_York",
+  "prepared_on": "2026-11-15",
+  "publication_status": "PUBLIC_RELEASE",
+  "checkpoint_at": "2026-11-15T16:35:00-05:00",
+  "title": "Make the collection usable without inventing its story",
+  "evidence_scope": "Partial day through November 15, 2026 at 16:35 America/New_York (EST, UTC−05:00; 21:35 UTC). Selected verified outcomes, not a complete-day account or a claim that all audit recommendations are complete.",
+  "observations": [
+    "The music work today was about making a large saved collection usable without pretending it was a finished account of someone’s listening. The asif.fyi release went live at 16:22 EST (21:22 UTC), with a visible entry point to the full saved collection. Of 6,503 saved rows, 63 unavailable rows were excluded, leaving 6,440 valid, unique Spotify recording IDs. Those are saved records. They do not prove that a track was played, how often it was heard, or where it ranks.",
+    "The authored layer remains much smaller: 65 editorial selections and 25 listening notes. Seventeen saved records now link to existing editorial notes through an exact recording-ID match. That gives a reader a route from the inventory to interpretation where it already exists; it does not turn thousands of saved tracks into newly annotated work.",
+    "The keyboard repair is small enough to describe precisely. Rebuilding the list during paging used to send focus back to the document body. The selected first row now receives focus, so arrows and Enter continue to work. Independent browser checks at 390 and 1440 pixels found no horizontal overflow and no Spotify connection before opt-in. A collection is easier to explore when moving to the next page does not also lose your place.",
+    "Artwork needed the same care as notes. Twenty-five existing curated covers are retained for saved records only when the Spotify recording ID matches exactly, the nonempty release is identical, and the existing local artwork provenance validates. Four release conflicts keep their placeholders. A familiar title is not enough to choose an edition’s cover. Existing authored notes were retained rather than rewritten to fill the inventory.",
+    "The Sky audit established that the astronomy and catalogue scripts already load only on entering Sky. Ordinary music use loaded none of them; opening Sky directly and switching into it each loaded all three in order. No code change was needed. This closes a specific question about the existing loading boundary, without claiming a performance gain from unchanged code.",
+    "At 16:13 EST (21:13 UTC), able.casa’s owner landing route gained the conservative HTML error presenter already used elsewhere. A 401 or 503 can now offer a more useful recovery page while retaining its status and security boundaries. This improves the experience of reaching an error. It does not fix remembered sessions, grant new access, or demonstrate that a session persists.",
+    "The reading archive has a separate candidate for a quieter kind of misleading interface. Five discussed entries had no notes or questions, but still invited readers to open nonexistent margin questions. The candidate removes that invitation when there is nothing behind it. Independent testing recorded 27 contract checks and Chrome checks at 390 and 1440 pixels. It was not live by this entry’s cutoff. Passing the candidate checks and publishing the change remain separate steps.",
+    "Pawsocks made that distinction visible in another medium. Technical preservation and export checks passed, but the current character candidates were rejected for scalp, face, groom and clothing quality. There is no finished model to announce. An export check can establish that an asset survived the pipeline; visual acceptance still has to establish that it is the right asset.",
+    "By 16:35, the concrete result was a more usable saved collection and better error recovery, alongside a reading change awaiting publication and character work that needed another visual pass. The useful record is the behavior that changed and the limits still attached to it. A green technical check does not decide every other kind of acceptance."
+  ],
+  "telemetry": [
+    "Music published 21:22 UTC; owner-route recovery published 21:13 UTC.",
+    "6,503 saved rows − 63 unavailable = 6,440 valid unique recording IDs.",
+    "65 editorial selections; 25 listening notes; 17 exact-ID links to existing notes.",
+    "25 existing covers retained; 4 release conflicts keep placeholders.",
+    "Reading candidate: 27 contract checks; Chrome at 390 and 1440 pixels; not live."
+  ],
+  "boundary": "The reading change is a tested candidate, not live at this checkpoint. The owner-route recovery does not establish remembered sessions, new access or session persistence. Pawsocks character candidates remain rejected; no finished model or deployment is established.",
+  "next": "Carry the reading candidate through publication and a fresh public check. Continue Pawsocks visual iteration against the scalp, face, groom and clothing problems before calling an export finished. Keep saved-record identity and release checks intact as the collection grows.",
+  "publication_date": "2026-11-15",
+  "publication_update": {
+    "at": "2026-11-15T16:38:00-05:00",
+    "text": "Publication update, November 15 at 16:38 EST (21:38 UTC): the reading empty-state fix subsequently went live on asif.fyi. Fresh public checks at 390 and 1440 pixels confirmed the corrected absence message and retained existing margin questions, with no browser errors or horizontal overflow. The 16:35 checkpoint above is preserved."
+  },
+  "late_day_update": {
+    "checkpoint_at": "2026-11-15T23:40:00-05:00",
+    "evidence_scope": "Late-day update through 23:40 America/New_York (EST), November 15, 2026; 04:40 UTC on November 16. Added after the original publication. The 16:35 checkpoint and 16:38 publication note above remain historical observations, not current totals.",
+    "observations": [
+      {
+        "heading": "The collection gained interpretation, not invented biography",
+        "text": "By 23:37 EST, 107 new proposed connections had been published across the archive during this pass, spanning music, reading, film, anime, games and ideas. Saved-library coverage reached 41 annotated recordings out of 6,440, while the curated player remained a separate set of 65 selections. These are different measures: the addition count is not the saved-record coverage count, and the collection is not fully annotated. The latest release was checked in Chrome at 390 and 1440 pixels, including exact recording identities, keyboard navigation, complete note text and source links."
+      },
+      {
+        "heading": "Less code before the book opens",
+        "text": "The reading interface now defers its embedded archive payload until the reader is opened, rather than loading that payload during ordinary room use. Independent browser checks covered one-time loading and reuse, keyboard dismissal, return focus, direct links, blocked-payload recovery and the no-JavaScript archive. This was an actual published change, unlike the earlier Sky audit. The result establishes a narrower loading boundary, not a measured improvement in field page-load speed."
+      },
+      {
+        "heading": "The owner workspace became more usable",
+        "text": "The project board gained compact overview and detail layouts, keeping next actions and task counts visible while folding optional material away. Routine planning controls were also separated from more sensitive actions. The existing signed-in session could reach enabled planning controls after the update, while sensitive operations retained their additional authentication requirement. That check did not measure the session age or submit a test change. The board preserves 11 project records and 29 tasks, including its earlier test record; those planning entries are not evidence that 11 workers are running."
+      },
+      {
+        "heading": "A greeting works; the character is still not accepted",
+        "text": "Pawsocks made offline functional progress around the first encounter, compact conversation tray and a small optional litter vignette. In the greeting integration, the kitty humanoid previously stayed idle when the interaction controller requested a greeting. The tested candidate now uses the existing evaluated welcome poses, pauses with the panel, returns to neutral and retains a static reduced-motion presentation. Independent checks used actual Chrome rendering and inspected before-and-after frames. This is a bridge to existing sampled geometry, not a new real-time skeletal rig, a frame-rate benchmark or a game deployment. The other forms retain their existing fallback. The face, surface and overall character still look rough and remain visually unaccepted."
+      },
+      {
+        "heading": "A bounded compute experiment, not a migration",
+        "text": "A temporary relay tested four small synthetic conversations against an existing alternate local model. Independent review found four semantically correct answers but only three exact-format passes: one answer added brackets around a reference identifier. First content arrived in approximately 3.7 to 9.0 seconds. The relay was closed after the test, and the original model service remained active. This is not a long-context, concurrency or production-readiness result. Safe request-draining work remains offline; no production model migration is established here."
+      },
+      {
+        "heading": "The next acceptance gates",
+        "text": "Continue expanding source-grounded archive notes without treating proposed connections as personal testimony or changing what has actually been read, watched or played. Make project progress easier to inspect without equating saved plans with active execution. Keep Pawsocks art acceptance separate from interaction tests, and reproduce its final asset from the recovered authoring source before claiming the rig pipeline is settled. Retain bounded compute tests and a verified rollback path before any service transition."
+      }
+    ]
+  }
+}

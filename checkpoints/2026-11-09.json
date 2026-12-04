@@ -1,0 +1,38 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-09",
+  "prepared_on": "2026-11-12",
+  "first_published_on": "2026-11-12",
+  "preparer": "Codex",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-09/",
+  "title": "Restore the bridge without hiding the held state",
+  "checkpoint": "UTC work dates, matching the existing daily archive. These are selected retrospective checkpoints, not exhaustive activity histories.",
+  "evidence_scope": "Retrospective evidence from the dated bridge and Hub acceptance receipts. A recovered service response and an installed interface are separate from boot persistence and capture recovery.",
+  "observations": [
+    "Recovery exposed two different kinds of stale state. A worker identity check still referred to a pre-reboot process, while the Hub bridge needed a fresh launch plan for the current boot. The identity correction was tested in isolation; it was not evidence of a live worker recovery.",
+    "The native bridge was restored for that boot. Its local health checks returned 200 and the 80 existing run receipts were preserved. That proved a working response at the checkpoint. It did not prove automatic startup after another reboot or resolve the separate held journal.",
+    "The control-room update then reached the actual desktop Hub. Seven installed source hashes matched, and native UI checks showed dated provider evidence, a work preview and clearer status presentation. The eight-file retained journal stayed unchanged.",
+    "After reopen, capture was explicitly held because restart state was not verified. The interface improvement was real, but its value depended on keeping that limitation visible instead of turning a successful installation into a claim that the whole system was operational."
+  ],
+  "measurements": [
+    {
+      "label": "Run receipts preserved",
+      "value": 80,
+      "unit": "historical receipts",
+      "note": "Preservation during the transient bridge recovery."
+    },
+    {
+      "label": "Hub source files checked",
+      "value": 7,
+      "unit": "matching hashes",
+      "note": "Separate actual native UI acceptance followed."
+    }
+  ],
+  "not_shipped": "No verified capture recovery, genuine collection import, continuously fresh fleet view or accepted live deployment of the separate reboot-identity candidate was established by these receipts.",
+  "next": "Verify the held restart state against the current journal before admitting a new observation, and check bridge startup on a separately authorized reboot rather than assuming a transient launch is permanent.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ]
+}

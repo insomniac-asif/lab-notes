@@ -1,0 +1,24 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-16",
+  "work_timezone": "America/New_York",
+  "prepared_on": "2026-11-18",
+  "publication_status": "RELEASE_CANDIDATE",
+  "publication_date": "2026-11-18",
+  "publication_date_basis": "November 18 edition, pending independent review; deployment not attested.",
+  "coverage": "retrospective_selected_evidence",
+  "title": "A dashboard can be back without trading being back",
+  "evidence_scope": "Retrospective backfill for the completed November 16 workday in America/New_York (EST, UTC−05:00). Selected evidence, not a full-day account.",
+  "observations": [
+    "At 18:43 EST (23:43 UTC), the recovery report recorded that the existing dashboard was responding on the main PC. Its market feed was about 11 minutes delayed in that check, not a live brokerage feed. The dashboard also mixed newer delayed quotes with older simulated positions and action text. A working page was therefore useful for observation, not a source of current trading signals.",
+    "No trading was enabled or carried out, and the lab’s core system was neither restored nor migrated in this checkpoint. The next dashboard check should show that quotes and historical simulation are clearly distinguished before anyone treats the display as operational guidance.",
+    "In a separate Pawsocks candidate, idle and curious poses could blend into one another. If a second change arrived mid-blend, it started from the pose already on screen rather than snapping back to the old starting pose. Local checks covered interruption and completion, and verified that reduced motion used immediate pose changes instead of playing the blend.",
+    "The test used a rejected portrait fixture. The result is evidence about how the transition behaves, not approval of the art, a claim about all devices, or a public game release. Next, repeat the checks with an accepted character and review that character in context."
+  ],
+  "telemetry": [
+    "18:43 EST (23:43 UTC) dashboard report; market data about 11 minutes delayed at that check.",
+    "Isolated idle/curious transition, interruption and reduced-motion checks; rejected portrait fixture."
+  ],
+  "boundary": "No trading or core migration in the recorded dashboard recovery; no Pawsocks art approval or public game deployment.",
+  "next": "Verify that delayed quotes and historical simulation are clearly distinguished; repeat transition checks with an accepted character."
+}
