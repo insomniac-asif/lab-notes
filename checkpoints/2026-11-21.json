@@ -4,7 +4,6 @@
   "prepared_on": "2026-12-04",
   "first_published_on": null,
   "publication_status": "formatting revision draft, not published; the original record is live but its first publication date is not stated in the sources used",
-  "preparer": "Claude",
   "record_url": "https://absentbornlabs.org/lab/2026-11-21/",
   "title": "What evidence is missing?",
   "checkpoint": "America/New_York work date. Selected offline checkpoint; all reference cases fictional.",
@@ -51,5 +50,5 @@
       "note": "Reported as lacking a public readback."
     }
   ],
-  "provenance": "Work date November 21 (America/New_York); formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
+  "provenance": "Work date November 21 (America/New_York); formatting revision prepared 2026-12-04 from the published record; no facts added except where marked."
 }

@@ -4,7 +4,6 @@
   "prepared_on": "2026-12-04",
   "first_published_on": null,
   "publication_status": "formatting revision draft, not published; the original record is live but its first publication date is not stated in the sources used",
-  "preparer": "Codex (original record); formatting revision by Claude",
   "record_url": "https://absentbornlabs.org/lab/2026-11-26/",
   "title": "The local inference pause",
   "checkpoint": "America/New_York work date. Host status from the owner's report; not a machine receipt.",
@@ -38,5 +37,5 @@
       "note": "Names ABL1 as the designated host for local inference and links to this entry."
     }
   ],
-  "provenance": "Prepared by Codex from Asif's report for the November 26 Eastern workday; formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
+  "provenance": "Prepared by Codex from Asif's report for the November 26 Eastern workday; formatting revision prepared 2026-12-04 from the published record; no facts added except where marked."
 }

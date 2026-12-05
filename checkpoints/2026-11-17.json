@@ -4,7 +4,6 @@
   "prepared_on": "2026-12-04",
   "first_published_on": "2026-11-18",
   "publication_status": "formatting revision draft, not published; replaces the 2026-11-18 checkpoint summary",
-  "preparer": "Claude",
   "record_url": "https://absentbornlabs.org/lab/2026-11-17/",
   "title": "Make retry feel like continuing, not starting over",
   "checkpoint": "America/New_York work date. Retrospective selected checkpoint, not an exhaustive activity history.",
@@ -58,5 +57,5 @@
       "note": "Including lost replies, timeouts and focus preservation."
     }
   ],
-  "provenance": "Retrospective backfill for the November 17 workday (America/New_York), November 18 edition; formatting revision prepared 2026-12-04 by Claude from the published record; no facts added except where marked."
+  "provenance": "Retrospective backfill for the November 17 workday (America/New_York), November 18 edition; formatting revision prepared 2026-12-04 from the published record; no facts added except where marked."
 }
