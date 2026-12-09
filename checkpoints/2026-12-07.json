@@ -1,0 +1,107 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-07",
+  "prepared_on": "2026-12-08",
+  "first_published_on": "2026-12-09",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-07/",
+  "title": "A capacity error read as a busy PC",
+  "checkpoint": "America/New_York work date. Prepared December 8 as a catch-up entry from fleet coordinator reports and project files.",
+  "evidence_scope": "Catch-up entry prepared December 8 from fleet coordinator reports and project files; first published 2026-12-09.",
+  "observations": [
+    "A job that dies without a reason gets blamed on whatever is nearest: the dispatcher wrote \"no final summary\" for jobs the model provider had cut off, and the fleet treated a capacity error as a busy PC.",
+    "The pattern was visible by 3:46 PM, when a fresh coordinator counted 8 jobs in the PC queue that had failed that day with \"Worker returned no final summary\". At 3:25 PM a separate check had measured the PC at 17.8 of 63.8 GB of memory in use and about 22% CPU. Even so, at 9:03 PM the UI fix round was held \"until the PC is quieter\". At about 10:40 PM the coordinator finally read the run logs. The provider had ended the UI round 34 minutes in with \"selected model is at capacity\", and its content filter had ended four review jobs whose test wording read like attack language. One watcher pass over the previous 24 hours classified 18 silent deaths; 4 had no cause in their logs. By the coordinator's own estimate the misread cost the UI round about five hours. The limit: the 3:25 PM reading was one snapshot, not a 9 PM measurement; the 18 come from a single pass by the coordinator's own watcher, not an independent recount; and the dispatcher still writes \"no final summary\": a patch was only asked for.",
+    "That night the fleet changed how jobs report their own deaths. A heartbeat watcher marks every job every 2 minutes as running, quiet (10 minutes with no write), cut off with its cause, or dead. The worker charter gained rule 5a: every job keeps a progress file from its first action. The deaths were written up as 5 patterns and 13 cases for Constet. The limit: the watcher ran only from the coordinator's session. Its second-model review came back accept-with-fixes by 11:48 PM; the fixes were applied but not re-checked, and it was not installed."
+  ],
+  "measurements": [
+    {
+      "label": "Jobs failed with \"no final summary\" by 3:46 PM",
+      "value": 8,
+      "unit": "jobs",
+      "note": "Jobs in the PC queue that had failed that day; coordinator count."
+    },
+    {
+      "label": "PC memory in use at 3:25 PM",
+      "value": 17.8,
+      "unit": "GB",
+      "note": "Of 63.8 GB; one snapshot, not a 9 PM measurement."
+    },
+    {
+      "label": "PC CPU at 3:25 PM",
+      "value": 22,
+      "unit": "percent",
+      "note": "About 22%; same snapshot."
+    },
+    {
+      "label": "UI round run time before the provider cut it off",
+      "value": 34,
+      "unit": "minutes",
+      "note": "Ended with \"selected model is at capacity\"."
+    },
+    {
+      "label": "Review jobs ended by the provider's content filter",
+      "value": 4,
+      "unit": "jobs",
+      "note": "Their test wording read like attack language."
+    },
+    {
+      "label": "Silent deaths classified over the previous 24 hours",
+      "value": 18,
+      "unit": "jobs",
+      "note": "One pass by the coordinator's own watcher, not an independent recount; 4 had no cause in their logs."
+    },
+    {
+      "label": "UI round time lost to the misread",
+      "value": 5,
+      "unit": "hours",
+      "note": "About five hours, by the coordinator's own estimate."
+    },
+    {
+      "label": "Heartbeat watcher interval",
+      "value": 2,
+      "unit": "minutes",
+      "note": "A job is marked quiet after 10 minutes with no write. Not installed."
+    },
+    {
+      "label": "Constet write-up",
+      "value": 13,
+      "unit": "cases",
+      "note": "Written up as 5 patterns and 13 cases."
+    },
+    {
+      "label": "Round 331 frame tests over the 16.7 ms bar",
+      "value": 8,
+      "unit": "tests",
+      "note": "8 of 16; blocked at 12:43 AM."
+    },
+    {
+      "label": "Round 380 tests",
+      "value": 652,
+      "unit": "tests",
+      "note": "Passed with source review and hosted CI; none of its 16 timing scenarios completed while six jobs shared the PC."
+    }
+  ],
+  "not_shipped": "No UI round was merged or installed; the live preview stayed on an older round. The heartbeat watcher is not installed, and the dispatcher still records provider errors as \"no final summary\". Constet: only C1 has passed review. The coordinator reported the next morning (Dec 8, 11:02 AM) that six of the Dec 7 Constet jobs had failed (C2, C4, C5, C6, C8, C9); it gave no cause, and whether they are among the 18 silent deaths is not known. The crawler and four other held jobs were running by 11:48 PM; none reported a result that day.",
+  "next": "Re-check the watcher's fixes, install it with a one-command undo, and patch the dispatcher to record the provider's actual error. Rerun the 16 timing scenarios on a quiet PC without loosening the 16.7 ms bar. Restart the failed Constet parts and turn the 13 cases into fixtures with no ABL names in them.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Failed with \"no final summary\"",
+      "value": "8 by 3:46 PM",
+      "note": "Jobs in the PC queue that had failed that day."
+    },
+    {
+      "label": "Silent deaths classified",
+      "value": "18 in 24 hours",
+      "note": "One watcher pass; 4 had no cause in their logs."
+    },
+    {
+      "label": "PC memory in use at 3:25 PM",
+      "value": "17.8 of 63.8 GB",
+      "note": "About 22% CPU; one snapshot, not a 9 PM measurement."
+    }
+  ]
+}

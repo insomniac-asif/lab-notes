@@ -1,0 +1,101 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-06",
+  "prepared_on": "2026-12-08",
+  "first_published_on": "2026-12-09",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-06/",
+  "title": "Green checks, broken code",
+  "checkpoint": "America/New_York work date. Catch-up entry prepared December 8 from fleet coordinator reports and project files.",
+  "evidence_scope": "Catch-up entry prepared December 8 from fleet coordinator reports and project files; first published 2026-12-09.",
+  "observations": [
+    "December 6 showed that a check proves little until it has been seen to fail on the right thing: the test guarding the new console failed a blank page, and green test suites kept passing code that broke as soon as a reviewer ran it another way.",
+    "At 11:37 PM Asif rejected stage 1 of the console redesign (\"its not good enough are u kidding me..\"). The coordinator's report explains why: all 8 frame-time tests missed the 16.7 ms target, only Home had been redesigned, and on a phone the first real reading sat about 960 px down. Its follow-up found the frame test itself was broken: a blank page measured 66 ms, so no screen could ever pass. The redo started at 11:52 PM and must first show a blank page passing and a heavy one failing. The limit: the rejection is Asif's judgment, the 66 ms came from the stage's own frame test, the 960 px from the coordinator's look at its screenshots, and the redo had not reported by midnight.",
+    "JEV, the private labeling pilot, labeled 0 rows. Its code stage passed 152 tests at 10:17 AM, and the reviewers reproduced that count, but the Claude review at 12:31 PM found that the test meant to prove the $2 cap survives a restart never used a paid voter. The second stage's review at 1:40 PM made call 2 of 8 fail on a fake voter and watched rows 4, 6 and 7 receive the answers meant for rows 3, 4 and 5. The limit: no real voter was called in either review, and the fix round queued after them was not reviewed that day."
+  ],
+  "measurements": [
+    {
+      "label": "Console frame-time tests over target",
+      "value": 8,
+      "unit": "tests",
+      "note": "All 8 missed the 16.7 ms target."
+    },
+    {
+      "label": "Frame test on a blank page",
+      "value": 66,
+      "unit": "ms",
+      "note": "No screen could ever pass; measured by the stage's own frame test."
+    },
+    {
+      "label": "JEV rows labeled",
+      "value": 0,
+      "unit": "rows",
+      "note": "Both code stages were sent back."
+    },
+    {
+      "label": "JEV code stage tests",
+      "value": 152,
+      "unit": "tests",
+      "note": "Passed at 10:17 AM; the reviewers reproduced that count."
+    },
+    {
+      "label": "Verify-before-done test suite",
+      "value": 324,
+      "unit": "tests",
+      "note": "Green in 355 seconds on the reviewer's full run."
+    },
+    {
+      "label": "Verify-before-done pin-step median",
+      "value": 3.1,
+      "unit": "seconds",
+      "note": "Ten real runs took 0.45 to 17.9 seconds."
+    },
+    {
+      "label": "Verify-before-done pin-step runs over the 1-second cap",
+      "value": 8,
+      "unit": "of 10 runs",
+      "note": "About four launches in five would have been left unchecked."
+    },
+    {
+      "label": "abl-verify tests passing",
+      "value": 121,
+      "unit": "tests",
+      "note": "All 25 planted mutants caught; sent back with three high findings."
+    },
+    {
+      "label": "Isolation self-test checks",
+      "value": 46,
+      "unit": "of 46 checks",
+      "note": "The builder's own test."
+    },
+    {
+      "label": "Constet C1 tests",
+      "value": 14,
+      "unit": "tests",
+      "note": "Passed again on the reviewer's fresh clone; four medium notes open."
+    }
+  ],
+  "not_shipped": "Console redesign stage 1 was rejected; the redo, with a repaired frame test, had not reported. The JEV pilot labeled 0 rows; both code stages were sent back. Verify-before-done was not shadow-installed; a fourth fix round is queued. abl-verify was sent back with three high findings and is not installed. No isolation step ran live; a second Codex review sent the fix round back, and the scripts carry a do-not-run note. Constet C1 is a draft pull request, not merged.",
+  "next": "Prove the repaired frame test passes a blank page and fails a heavy one, then rerun the redesign against 16.7 ms and a second-model design review before it reaches Asif. Re-review the JEV stage B fix round. Take the verify-before-done pin step off the slow write path, then re-measure the ten runs before any shadow install. Close abl-verify's fail-open finding and send it back to Codex.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Frame test on a blank page",
+      "value": "66 ms",
+      "note": "Against a 16.7 ms target, so no screen could ever pass."
+    },
+    {
+      "label": "Pin-step runs over the cap",
+      "value": "8 of 10",
+      "note": "0.45 to 17.9 seconds, median 3.1, against a 1-second cap."
+    },
+    {
+      "label": "JEV rows labeled",
+      "value": "0 rows",
+      "note": "Both code stages were sent back."
+    }
+  ]
+}
