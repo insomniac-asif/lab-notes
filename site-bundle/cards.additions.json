@@ -1,0 +1,102 @@
+{
+ "2026-12-04": {
+  "headline": "Done reports checked against the live page",
+  "subtitle": "Six fixes live; nine problems open",
+  "summary": "After three console jobs were reported live, a live check found six fixes really there and nine problems not fixed.",
+  "verified": [
+   {
+    "title": "Live console check",
+    "kind": "observed",
+    "text": "6 fixes seen and 9 problems not fixed, 8:43 to 8:50 PM."
+   },
+   {
+    "title": "Owner sign-in fix",
+    "kind": "tested",
+    "text": "Live at 7:00 AM in two reviewed pull requests; proven by tests and a deploy."
+   }
+  ],
+  "boundary": "Why three console jobs were reported done was still unknown at midnight.",
+  "next": "Run the two queued fix jobs and record why the three jobs were reported done."
+ },
+ "2026-12-05": {
+  "headline": "A lock with no owner stalled the dispatcher",
+  "subtitle": "Stale locks removed · no owner check",
+  "summary": "A launch-gate lock left by a cut-off round stopped every later dispatcher round from 7:50 AM until it was removed at 3:27 PM.",
+  "verified": [
+   {
+    "title": "Stall cleared",
+    "kind": "observed",
+    "text": "After the stale file was removed, the next five rounds took 2.9 to 19.3 seconds against a 120-second limit."
+   },
+   {
+    "title": "Jobs launched",
+    "kind": "observed",
+    "text": "Eight jobs started at 3:47 PM once the usage-reading lock was cleared at 3:44 PM."
+   }
+  ],
+  "boundary": "Both locks are still bare files with no owner check, so a killed process can leave one again.",
+  "next": "Give both locks an owner record so a dead holder's lock is cleared without a human, as a reviewed change."
+ },
+ "2026-12-06": {
+  "headline": "Green checks, broken code",
+  "subtitle": "Console stage 1 rejected; nothing installed",
+  "summary": "Green test suites kept passing code that broke as soon as a reviewer ran it another way, and the console's frame test failed a blank page.",
+  "verified": [
+   {
+    "title": "Frame test",
+    "kind": "observed",
+    "text": "A blank page measured 66 ms against a 16.7 ms target."
+   },
+   {
+    "title": "Pin-step runs",
+    "kind": "tested",
+    "text": "8 of 10 real runs blew the 1-second cap; median 3.1 seconds."
+   },
+   {
+    "title": "Reviewer probe",
+    "kind": "tested",
+    "text": "On a fake voter, call 2 of 8 failed and rows 4, 6 and 7 received the answers meant for rows 3, 4 and 5."
+   }
+  ],
+  "boundary": "No real voter was called in either review, and nothing was installed or ran live.",
+  "next": "Prove the repaired frame test passes a blank page and fails a heavy one."
+ },
+ "2026-12-07": {
+  "headline": "A capacity error read as a busy PC",
+  "subtitle": "Watcher not installed; no UI round merged",
+  "summary": "The dispatcher wrote \"no final summary\" for jobs the model provider had cut off, and the fleet treated a capacity error as a busy PC.",
+  "verified": [
+   {
+    "title": "Run logs",
+    "kind": "observed",
+    "text": "The provider ended the UI round 34 minutes in with \"selected model is at capacity\"; its content filter ended four review jobs."
+   },
+   {
+    "title": "Silent deaths",
+    "kind": "observed",
+    "text": "One watcher pass classified 18 silent deaths over the previous 24 hours; 4 had no cause in their logs."
+   }
+  ],
+  "boundary": "The heartbeat watcher is not installed, and the dispatcher still records provider errors as \"no final summary\".",
+  "next": "Re-check the watcher's fixes, install it with a one-command undo, and patch the dispatcher to record the provider's actual error."
+ },
+ "2026-12-08": {
+  "headline": "Memory, not code, was the limit",
+  "subtitle": "Five parts reviewed; memory ceiling hit",
+  "summary": "A leaking Windows service killed three build jobs, while five Constet parts closed review with no serious bug that held up.",
+  "verified": [
+   {
+    "title": "Review round",
+    "kind": "observed",
+    "text": "C4, C5, C6, C8 and C9 each got one Claude review, all accept-with-conditions; none is merged."
+   },
+   {
+    "title": "Memory ceiling",
+    "kind": "observed",
+    "text": "A Windows app-install service held 42.4 GB of the 95.8 GB budget; three jobs died at 2:24 PM."
+   }
+  ],
+  "boundary": "No Constet part was merged, and nothing stops a leak like this from happening again yet.",
+  "next": "Merge the five reviewed parts on an integration branch, run the full test suite, and reboot with the larger page file."
+ }
+}

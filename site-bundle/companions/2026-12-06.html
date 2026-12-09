@@ -1,0 +1,53 @@
+<section class="lv-record lv-record--case" data-lv-record="" aria-labelledby="record-2026-12-06-title">
+<div class="lv-record-topline"><span class="lv-record-kicker">Lab / evidence companion</span><span class="lv-record-date"><time datetime="2026-12-06">2026-12-06</time><span aria-hidden="true"> / </span><span>work date</span></span></div>
+<div class="lv-record-heading"><h2 id="record-2026-12-06-title">Green checks, broken code</h2><span class="lv-record-status">Console stage 1 rejected by Asif · nothing installed</span></div>
+<p class="lv-record-lede">The test guarding the new console failed a blank page, and green test suites kept passing code that broke as soon as a reviewer ran it another way. Asif rejected stage 1 of the console redesign, and the JEV pilot labeled 0 rows.</p>
+<ul class="lv-record-topics" aria-label="Record topics"><li>Verification</li><li>Interface</li><li>Evidence gap</li></ul>
+<div class="lv-record-scope"><span class="lv-record-kicker">Evidence scope</span><p>Catch-up entry prepared December 8 from fleet coordinator reports and project files; first published 2026-12-09.</p></div>
+<div class="lv-record-actions"><a class="lv-record-read" href="https://absentbornlabs.org/lab/2026-12-06/#lab-story">Read original narrative <span aria-hidden="true">↘</span></a><a class="lv-record-archive" href="https://absentbornlabs.org/lab/">All lab records <span aria-hidden="true">↗</span></a></div>
+<figure class="lv-evidence-map" aria-label="December 6 evidence boundary diagram">
+<header><p class="lv-kicker">Evidence map / 6 December</p><h3>A check proves little until it has been seen to fail on the right thing.</h3><p>A checkpoint map, not a live architecture or a measured progress chart.</p></header>
+<div class="lv-map-flow">
+<div class="lv-map-verified"><span class="lv-map-tag">Tests and reviews</span>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">✓</span><div><h4>Counts reproduced</h4><p>The reviewers reproduced JEV's 152 tests; Constet C1's 14 tests passed again on a fresh clone.</p></div></div>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">✓</span><div><h4>Failures exposed</h4><p>A blank page measured 66 ms in the stage’s own frame test; call 2 of 8 failed on a fake voter; 8 of 10 pin-step runs blew the 1-second cap.</p></div></div>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">✓</span><div><h4>Mutants caught</h4><p>abl-verify finished its ledger fixes with 121 tests passing and all 25 planted mutants caught.</p></div></div>
+</div>
+<div class="lv-map-gap"><span aria-hidden="true">┄ ╳ ┄</span><strong>Not accepted</strong><small>Rejected, sent back, not installed</small></div>
+<div class="lv-map-open"><span class="lv-map-tag">Still open</span>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">○</span><div><h4>Frame test</h4><p>Prove the repaired test passes a blank page and fails a heavy one.</p></div></div>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">○</span><div><h4>Fix rounds</h4><p>JEV and abl-verify were sent back; a fourth verify-before-done fix round was queued.</p></div></div>
+<p class="lv-map-note">Nothing ran live, and the isolation scripts carry a do-not-run note.</p>
+</div></div>
+<figcaption>Solid panels show what tests and reviews recorded; the broken connection marks work that was rejected, sent back or not installed. <a href="https://absentbornlabs.org/docs/lab/2026-12-06.json">Read the checkpoint evidence</a>.</figcaption>
+</figure>
+<div class="lv-case-body" data-lv-case-body="">
+<div class="lv-case-evidence">
+<div class="lv-measurements"><p class="lv-kicker">At this checkpoint</p><dl class="lv-metrics">
+<div><dt>Frame test on a blank page</dt><dd><strong>66</strong><span>ms</span><p>Against a 16.7 ms target, so no screen could ever pass.</p></dd></div>
+<div><dt>Pin-step runs over the cap</dt><dd><strong>8</strong><span>of 10</span><p>0.45 to 17.9 seconds, median 3.1, against a 1-second cap.</p></dd></div>
+<div><dt>JEV rows labeled</dt><dd><strong>0</strong><span>rows</span><p>Both code stages were sent back.</p></dd></div>
+</dl></div></div>
+<div class="lv-phase-section"><div class="lv-section-caption"><h3>Follow the evidence</h3><p>Open a stage to inspect what happened.</p></div><ol class="lv-phases">
+<li><details class="lv-phase" open=""><summary><span class="lv-phase-index">01</span><span>Run the green suites</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>JEV passed 152 tests, verify-before-done's 324 tests were green in 355 seconds, and abl-verify passed 121 with all 25 planted mutants caught.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">02</span><span>Run it another way</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>A fake voter made call 2 of 8 fail and rows 4, 6 and 7 received the answers meant for rows 3, 4 and 5; 8 of 10 real pin-step runs blew the 1-second cap.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">03</span><span>Reject stage 1</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>At 11:37 PM Asif rejected stage 1 of the console redesign; all 8 frame-time tests missed the 16.7 ms target.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">04</span><span>Lose the day in pieces</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>Claude's 5-hour limit stopped the coordinator at 11:08 AM, 1:07 PM and 2:39 PM; the PC restarted shortly after 6 PM.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">05</span><span>Prove the check fails correctly</span><span class="lv-phase-state" data-state="open">open</span></summary><p>The redo started at 11:52 PM and must first show a blank page passing and a heavy one failing; it had not reported by midnight.</p></details></li>
+</ol></div>
+<details class="lv-proof"><summary><span>Controls &amp; proof</span><span class="lv-proof-count">4 documented controls</span><span aria-hidden="true">+</span></summary><ul>
+<li><div><strong>$2 cap restart test</strong><span class="lv-control-result">No paid voter</span></div><p>The test meant to prove the $2 cap survives a restart never used a paid voter.</p></li>
+<li><div><strong>Redo gate</strong><span class="lv-control-result">Blank passes, heavy fails</span></div><p>The redo must first show a blank page passing and a heavy one failing.</p></li>
+<li><div><strong>Isolation scripts</strong><span class="lv-control-result">Do-not-run note</span></div><p>The builder reported 46 of 46 self-test checks; a second Codex review sent the fix round back with four high findings, two of them reproduced escapes.</p></li>
+<li><div><strong>Data drive writes</strong><span class="lv-control-result">About 2 s vs 5 ms</span></div><p>A small safe write took about 2 seconds on the data drive against 5 ms on the system drive.</p></li>
+</ul><nav class="lv-proof-links" aria-label="Public evidence references">
+<a href="https://absentbornlabs.org/docs/lab/2026-12-06.json">Sanitized checkpoint summary <span aria-hidden="true">↗</span></a></nav></details>
+<aside class="lv-boundary"><span class="lv-kicker">Where this claim stops</span><p>The rejection is Asif's judgment. No real voter was called in either review, nothing was installed or ran live, and the redo had not reported by midnight.</p><details><summary>What would change the conclusion?</summary><p>Prove the repaired frame test passes a blank page and fails a heavy one, then rerun the redesign against 16.7 ms; take the verify-before-done pin step off the slow write path and re-measure the ten runs.</p></details></aside>
+</div>
+<nav class="lv-record-jumps" aria-label="Original narrative sections" data-lv-record-jumps="" hidden=""><p class="lv-record-kicker">In the original narrative</p><div data-lv-record-jump-list=""></div></nav>
+<nav class="lv-record-chronology" aria-label="Daily record chronology">
+<a class="lv-record-neighbor" href="https://absentbornlabs.org/lab/2026-12-05/"><span class="lv-record-kicker">Previous record · older</span><span class="lv-record-neighbor-date"><span aria-hidden="true">← </span><time datetime="2026-12-05">2026-12-05</time></span><span class="lv-record-neighbor-title">A lock with no owner stalled the dispatcher</span></a>
+<a class="lv-record-neighbor" href="https://absentbornlabs.org/lab/2026-12-07/"><span class="lv-record-kicker">Next record · newer</span><span class="lv-record-neighbor-date"><time datetime="2026-12-07">2026-12-07</time><span aria-hidden="true"> →</span></span><span class="lv-record-neighbor-title">A capacity error read as a busy PC</span></a>
+</nav>
+<p class="lv-record-footnote">A dated evidence view. Publication and review dates remain in the original record below.</p>
+</section>

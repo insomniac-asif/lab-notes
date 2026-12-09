@@ -1,0 +1,52 @@
+<section class="lv-record lv-record--case" data-lv-record="" aria-labelledby="record-2026-12-05-title">
+<div class="lv-record-topline"><span class="lv-record-kicker">Lab / evidence companion</span><span class="lv-record-date"><time datetime="2026-12-05">2026-12-05</time><span aria-hidden="true"> / </span><span>work date</span></span></div>
+<div class="lv-record-heading"><h2 id="record-2026-12-05-title">A lock with no owner stalled the dispatcher</h2><span class="lv-record-status">Stale locks removed · no owner check</span></div>
+<p class="lv-record-lede">At 7:50 AM a cut-off round left its launch-gate lock behind, and every later round stopped on that file until it was removed at 3:27 PM. Rebooting the PC did not clear it, and both locks are still bare files with no owner check.</p>
+<ul class="lv-record-topics" aria-label="Record topics"><li>Agents</li><li>Process control</li><li>Evidence gap</li></ul>
+<div class="lv-record-scope"><span class="lv-record-kicker">Evidence scope</span><p>Catch-up entry prepared December 8 from fleet coordinator reports and project files; first published 2026-12-09.</p></div>
+<div class="lv-record-actions"><a class="lv-record-read" href="https://absentbornlabs.org/lab/2026-12-05/#lab-story">Read original narrative <span aria-hidden="true">↘</span></a><a class="lv-record-archive" href="https://absentbornlabs.org/lab/">All lab records <span aria-hidden="true">↗</span></a></div>
+<figure class="lv-evidence-map" aria-label="December 5 evidence boundary diagram">
+<header><p class="lv-kicker">Evidence map / 5 December</p><h3>A wait fix is not an owner check.</h3><p>A checkpoint map, not a live architecture or a measured progress chart.</p></header>
+<div class="lv-map-flow">
+<div class="lv-map-verified"><span class="lv-map-tag">Coordinator reports</span>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">✓</span><div><h4>Stale lock removed</h4><p>Removed at 3:27 PM; the next five rounds took 2.9 to 19.3 seconds against a 120-second limit.</p></div></div>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">✓</span><div><h4>Jobs launched</h4><p>A second lock had frozen the usage reading since 10:59 AM; once it was cleared at 3:44 PM, eight jobs started at 3:47 PM.</p></div></div>
+</div>
+<div class="lv-map-gap"><span aria-hidden="true">┄ ╳ ┄</span><strong>No owner check</strong><small>a killed process can leave one again</small></div>
+<div class="lv-map-open"><span class="lv-map-tag">Still open</span>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">○</span><div><h4>Owner record</h4><p>Give both locks an owner record so a dead holder's lock is cleared without a human, as a reviewed change.</p></div></div>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">○</span><div><h4>Job 276</h4><p>No cause was found, so its retry got smaller steps and a 4-hour cap, not a fix.</p></div></div>
+<p class="lv-map-note">Rebooting the PC did not clear it: the first two rounds after sign-in failed the same way.</p>
+</div></div>
+<figcaption>Solid panels show what the fleet coordinator reports record; the broken connection marks the missing owner check on both locks. <a href="https://absentbornlabs.org/docs/lab/2026-12-05.json">Read the checkpoint evidence</a>.</figcaption>
+</figure>
+<div class="lv-case-body" data-lv-case-body="">
+<div class="lv-case-evidence">
+<div class="lv-measurements"><p class="lv-kicker">At this checkpoint</p><dl class="lv-metrics">
+<div><dt>Gate lock stale</dt><dd><strong>7.5</strong><span>hours, about</span><p>Left at 7:50 AM by a cut-off round; removed at 3:27 PM.</p></dd></div>
+<div><dt>Next five rounds</dt><dd><strong>2.9 to 19.3</strong><span>seconds</span><p>Against a 120-second limit, after the stale file was removed.</p></dd></div>
+<div><dt>Jobs launched</dt><dd><strong>8</strong><span>at 3:47 PM</span><p>Once the usage-reading lock, frozen since 10:59 AM, was cleared at 3:44 PM.</p></dd></div>
+</dl></div></div>
+<div class="lv-phase-section"><div class="lv-section-caption"><h3>Follow the evidence</h3><p>Open a stage to inspect what happened.</p></div><ol class="lv-phases">
+<li><details class="lv-phase" open=""><summary><span class="lv-phase-index">01</span><span>Overload the PC</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>Seven Codex jobs ran at once and Windows management queries took 26 to 43 seconds; no round finished after 7:02 AM.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">02</span><span>Leave the lock behind</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>At 7:50 AM a cut-off round left its launch-gate lock behind, and every later round stopped on that file.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">03</span><span>Clear both locks</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>The stale file was removed at 3:27 PM and the usage-reading lock cleared at 3:44 PM; eight jobs started at 3:47 PM.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">04</span><span>Check the training labels</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>In Asif's chat exports, 188 of 197 labelled decisions passed two blind passes and 9 were disputed; the public-corpus check checked 0 of 740,957 rows.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">05</span><span>Give the locks an owner</span><span class="lv-phase-state" data-state="open">open</span></summary><p>Both locks are still bare files with no owner check, so a killed process can leave one again.</p></details></li>
+</ol></div>
+<details class="lv-proof"><summary><span>Controls &amp; proof</span><span class="lv-proof-count">4 documented controls</span><span aria-hidden="true">+</span></summary><ul>
+<li><div><strong>Gate wait fix</strong><span class="lv-control-result">Live at 4:58 AM</span></div><p>A 20-second wait fix went live after a Codex review accepted it; it taught the gate to wait, not to tell a dead holder from a live one.</p></li>
+<li><div><strong>Away-only switch</strong><span class="lv-control-result">Worker report</span></div><p>Passed five trials, releasing the GPU and memory within 2.1 seconds of input, against a 60-second requirement; the coordinator said it had not checked it itself.</p></li>
+<li><div><strong>Label hold</strong><span class="lv-control-result">Training held</span></div><p>The exports rows are marked for private adapters only; the two passes never disagreed on an answer, which is weak evidence.</p></li>
+<li><div><strong>Rollback rule</strong><span class="lv-control-result">Owner rule, 9:25 PM</span></div><p>Asif made it a standing rule that workers need not wait for his okay on ABL changes that can be rolled back, with a one-command rollback logged for each.</p></li>
+</ul><nav class="lv-proof-links" aria-label="Public evidence references">
+<a href="https://absentbornlabs.org/docs/lab/2026-12-05.json">Sanitized checkpoint summary <span aria-hidden="true">↗</span></a></nav></details>
+<aside class="lv-boundary"><span class="lv-kicker">Where this claim stops</span><p>No owner check was added to either lock, no JEV model was trained, and no cause was found for job 276.</p><details><summary>What would change the conclusion?</summary><p>Give both locks an owner record so a dead holder's lock is cleared without a human, as a reviewed change, and find the teacher's settings fault against the 300 tokens/s prefill target before any relabeling.</p></details></aside>
+</div>
+<nav class="lv-record-jumps" aria-label="Original narrative sections" data-lv-record-jumps="" hidden=""><p class="lv-record-kicker">In the original narrative</p><div data-lv-record-jump-list=""></div></nav>
+<nav class="lv-record-chronology" aria-label="Daily record chronology">
+<a class="lv-record-neighbor" href="https://absentbornlabs.org/lab/2026-12-04/"><span class="lv-record-kicker">Previous record · older</span><span class="lv-record-neighbor-date"><span aria-hidden="true">← </span><time datetime="2026-12-04">2026-12-04</time></span><span class="lv-record-neighbor-title">Done reports checked against the live page</span></a>
+<a class="lv-record-neighbor" href="https://absentbornlabs.org/lab/2026-12-06/"><span class="lv-record-kicker">Next record · newer</span><span class="lv-record-neighbor-date"><time datetime="2026-12-06">2026-12-06</time><span aria-hidden="true"> →</span></span><span class="lv-record-neighbor-title">Green checks, broken code</span></a>
+</nav>
+<p class="lv-record-footnote">A dated evidence view. Publication and review dates remain in the original record below.</p>
+</section>

@@ -1,0 +1,155 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-05",
+  "prepared_on": "2026-12-08",
+  "first_published_on": "2026-12-09",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-05/",
+  "title": "A lock with no owner stalled the dispatcher",
+  "checkpoint": "America/New_York work date. Catch-up entry prepared December 8 from fleet coordinator reports and project files.",
+  "evidence_scope": "Catch-up entry prepared December 8 from fleet coordinator reports and project files; first published 2026-12-09.",
+  "observations": [
+    "A lock file that records no owner turned one killed dispatcher round into a stall of about seven and a half hours, and rebooting the PC did not clear it.",
+    "Before dawn the PC was overloaded: seven Codex jobs ran at once and the coordinator measured Windows management queries at 26 to 43 seconds. From 6:31 AM, rounds overran their 2-minute budget and were cut off; none finished after 7:02 AM. At 7:50 AM a cut-off round left its launch-gate lock behind, and every later round stopped on that file. The limit: the 6:49 AM round's internal error was never named, because later rounds overwrote its record. Overnight job 276 ran 12:34 to 8:57 AM and exited with an error, no report and no commits. The limit: no cause was found, so its retry got smaller steps and a 4-hour cap, not a fix.",
+    "The PC came back at 3:01 PM and the first two rounds after sign-in failed the same way. The new coordinator removed the stale file at 3:27 PM; the next five rounds took 2.9 to 19.3 seconds against a 120-second limit. Jobs still did not launch: a second lock of the same kind had frozen the usage reading since 10:59 AM, which held every PC job. Once it was cleared at 3:44 PM, eight jobs started at 3:47 PM. The stale lock belonged to the same gate whose 20-second wait fix had gone live at 4:58 AM after a Codex review accepted it. That fix taught the gate to wait, not to tell a dead holder from a live one. The limit: both locks are still bare files with no owner check, so a killed process can leave one again."
+  ],
+  "measurements": [
+    {
+      "label": "Codex jobs running at once",
+      "value": 7,
+      "unit": "jobs",
+      "note": "Before dawn; the PC was overloaded."
+    },
+    {
+      "label": "Windows management queries, slowest",
+      "value": 43,
+      "unit": "seconds",
+      "note": "Measured by the coordinator at 26 to 43 seconds."
+    },
+    {
+      "label": "Round budget",
+      "value": 2,
+      "unit": "minutes",
+      "note": "From 6:31 AM, rounds overran it and were cut off; none finished after 7:02 AM."
+    },
+    {
+      "label": "Gate lock stale",
+      "value": 7.5,
+      "unit": "hours",
+      "note": "About; left at 7:50 AM, removed at 3:27 PM."
+    },
+    {
+      "label": "Next five rounds, fastest",
+      "value": 2.9,
+      "unit": "seconds",
+      "note": "Against a 120-second limit, after the stale file was removed."
+    },
+    {
+      "label": "Next five rounds, slowest",
+      "value": 19.3,
+      "unit": "seconds",
+      "note": "Against a 120-second limit, after the stale file was removed."
+    },
+    {
+      "label": "Jobs launched at 3:47 PM",
+      "value": 8,
+      "unit": "jobs",
+      "note": "After the usage-reading lock, frozen since 10:59 AM, was cleared at 3:44 PM."
+    },
+    {
+      "label": "Gate wait fix",
+      "value": 20,
+      "unit": "seconds",
+      "note": "Live at 4:58 AM after a Codex review accepted it."
+    },
+    {
+      "label": "Away-only switch release",
+      "value": 2.1,
+      "unit": "seconds",
+      "note": "Five trials, against a 60-second requirement; worker report the coordinator said it had not checked itself."
+    },
+    {
+      "label": "Teacher prefill",
+      "value": 5.7,
+      "unit": "tokens/s",
+      "note": "Benchmark 4:33 to 4:48 PM; worker report. Target 300 tokens/s."
+    },
+    {
+      "label": "Teacher decode",
+      "value": 3.2,
+      "unit": "tokens/s",
+      "note": "Same benchmark; worker report."
+    },
+    {
+      "label": "Teacher GPU peak",
+      "value": 4.2,
+      "unit": "GB",
+      "note": "Same benchmark; worker report."
+    },
+    {
+      "label": "Teacher memory peak",
+      "value": 14.1,
+      "unit": "GB",
+      "note": "Same benchmark; worker report."
+    },
+    {
+      "label": "Smooth-console Home measurements missing the frame target",
+      "value": 4,
+      "unit": "of 4",
+      "note": "Target 16.7 ms; worker report; not merged."
+    },
+    {
+      "label": "Public-corpus rows checked",
+      "value": 0,
+      "unit": "rows",
+      "note": "Of 740,957; stopped at 9:33 PM with only one family ready."
+    },
+    {
+      "label": "Exports labelled decisions",
+      "value": 197,
+      "unit": "decisions",
+      "note": "In 57 of 113 chat records read."
+    },
+    {
+      "label": "Exports decisions passed",
+      "value": 188,
+      "unit": "decisions",
+      "note": "Passed two blind passes."
+    },
+    {
+      "label": "Exports decisions disputed",
+      "value": 9,
+      "unit": "decisions",
+      "note": "All because one pass marked itself unsure."
+    },
+    {
+      "label": "Exports check cost",
+      "value": 3.9,
+      "unit": "million tokens",
+      "note": "About; over 13 worker runs."
+    }
+  ],
+  "not_shipped": "No owner check on either lock; a killed process can still stall the dispatcher. Job 276 left no report or commits; its retry ended partial. The smooth-console candidate was not merged. No JEV model was trained, and the teacher's settings fault was not found that day. The public-corpus label check checked no rows. The intake build stopped at the usage limit.",
+  "next": "Give both locks an owner record so a dead holder's lock is cleared without a human, as a reviewed change. Find the teacher's settings fault against the 300 tokens/s prefill target before any relabeling. Make the second label pass find decisions from scratch, then match them against the first. Settle the label panel: wait for open-weight families or accept fewer, marked private-only.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Gate lock stale",
+      "value": "7.5 hours, about",
+      "note": "Left at 7:50 AM by a cut-off round; removed at 3:27 PM."
+    },
+    {
+      "label": "Next five rounds",
+      "value": "2.9 to 19.3 seconds",
+      "note": "Against a 120-second limit, after the stale file was removed."
+    },
+    {
+      "label": "Jobs launched",
+      "value": "8 at 3:47 PM",
+      "note": "Once the usage-reading lock, frozen since 10:59 AM, was cleared at 3:44 PM."
+    }
+  ]
+}

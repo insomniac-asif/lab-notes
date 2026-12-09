@@ -1,0 +1,53 @@
+<section class="lv-record lv-record--case" data-lv-record="" aria-labelledby="record-2026-12-07-title">
+<div class="lv-record-topline"><span class="lv-record-kicker">Lab / evidence companion</span><span class="lv-record-date"><time datetime="2026-12-07">2026-12-07</time><span aria-hidden="true"> / </span><span>work date</span></span></div>
+<div class="lv-record-heading"><h2 id="record-2026-12-07-title">A capacity error read as a busy PC</h2><span class="lv-record-status">Watcher not installed · no UI round merged</span></div>
+<p class="lv-record-lede">The dispatcher wrote "no final summary" for jobs the model provider had cut off, and the fleet treated a capacity error as a busy PC. By the coordinator’s own estimate the misread cost the UI round about five hours.</p>
+<ul class="lv-record-topics" aria-label="Record topics"><li>Agents</li><li>Process control</li><li>Evidence gap</li></ul>
+<div class="lv-record-scope"><span class="lv-record-kicker">Evidence scope</span><p>Catch-up entry prepared December 8 from fleet coordinator reports and project files; first published 2026-12-09.</p></div>
+<div class="lv-record-actions"><a class="lv-record-read" href="https://absentbornlabs.org/lab/2026-12-07/#lab-story">Read original narrative <span aria-hidden="true">↘</span></a><a class="lv-record-archive" href="https://absentbornlabs.org/lab/">All lab records <span aria-hidden="true">↗</span></a></div>
+<figure class="lv-evidence-map" aria-label="December 7 evidence boundary diagram">
+<header><p class="lv-kicker">Evidence map / 7 December</p><h3>A capacity error is not a busy PC.</h3><p>A checkpoint map, not a live architecture or a measured progress chart.</p></header>
+<div class="lv-map-flow">
+<div class="lv-map-verified"><span class="lv-map-tag">Fleet reports</span>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">✓</span><div><h4>PC load</h4><p>At 3:25 PM the PC measured 17.8 of 63.8 GB of memory in use and about 22% CPU.</p></div></div>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">✓</span><div><h4>Run logs read</h4><p>The provider ended the UI round 34 minutes in with "selected model is at capacity"; its content filter ended four review jobs.</p></div></div>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">✓</span><div><h4>Deaths classified</h4><p>18 silent deaths over the previous 24 hours; 4 had no cause in their logs.</p></div></div>
+</div>
+<div class="lv-map-gap"><span aria-hidden="true">┄ ╳ ┄</span><strong>Not installed</strong><small>Watcher fixes not re-checked</small></div>
+<div class="lv-map-open"><span class="lv-map-tag">Still open</span>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">○</span><div><h4>Heartbeat watcher</h4><p>Ran only from the coordinator’s session; its second-model review came back accept-with-fixes.</p></div></div>
+<div class="lv-map-node"><span class="lv-map-symbol" aria-hidden="true">○</span><div><h4>Dispatcher</h4><p>Still writes "no final summary"; a patch was only asked for.</p></div></div>
+<p class="lv-map-note">The 18 come from a single pass by the coordinator’s own watcher, not an independent recount.</p>
+</div></div>
+<figcaption>Solid panels show what fleet reports record; the broken connection marks the watcher that was not installed and the dispatcher patch that was only asked for. <a href="https://absentbornlabs.org/docs/lab/2026-12-07.json">Read the checkpoint evidence</a>.</figcaption>
+</figure>
+<div class="lv-case-body" data-lv-case-body="">
+<div class="lv-case-evidence">
+<div class="lv-measurements"><p class="lv-kicker">At this checkpoint</p><dl class="lv-metrics">
+<div><dt>Failed with "no final summary"</dt><dd><strong>8</strong><span>by 3:46 PM</span><p>Jobs in the PC queue that had failed that day.</p></dd></div>
+<div><dt>Silent deaths classified</dt><dd><strong>18</strong><span>in 24 hours</span><p>One watcher pass; 4 had no cause in their logs.</p></dd></div>
+<div><dt>PC memory in use at 3:25 PM</dt><dd><strong>17.8</strong><span>of 63.8 GB</span><p>About 22% CPU; one snapshot, not a 9 PM measurement.</p></dd></div>
+</dl></div></div>
+<div class="lv-phase-section"><div class="lv-section-caption"><h3>Follow the evidence</h3><p>Open a stage to inspect what happened.</p></div><ol class="lv-phases">
+<li><details class="lv-phase" open=""><summary><span class="lv-phase-index">01</span><span>Count the failures</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>By 3:46 PM a fresh coordinator counted 8 jobs that had failed that day with "Worker returned no final summary".</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">02</span><span>Hold for a busy PC</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>At 9:03 PM the UI fix round was held "until the PC is quieter".</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">03</span><span>Read the run logs</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>At about 10:40 PM the logs showed a capacity cutoff 34 minutes into the UI round and four review jobs ended by the content filter.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">04</span><span>Make jobs report their deaths</span><span class="lv-phase-state" data-state="recorded">recorded</span></summary><p>A heartbeat watcher marks every job every 2 minutes as running, quiet, cut off with its cause, or dead; the deaths were written up as 5 patterns and 13 cases for Constet.</p></details></li>
+<li><details class="lv-phase"><summary><span class="lv-phase-index">05</span><span>Install and patch</span><span class="lv-phase-state" data-state="open">open</span></summary><p>Re-check the watcher’s fixes, install it with a one-command undo, and patch the dispatcher to record the provider’s actual error.</p></details></li>
+</ol></div>
+<details class="lv-proof"><summary><span>Controls &amp; proof</span><span class="lv-proof-count">4 documented controls</span><span aria-hidden="true">+</span></summary><ul>
+<li><div><strong>Quiet threshold</strong><span class="lv-control-result">10 minutes</span></div><p>A job with 10 minutes and no write is marked quiet.</p></li>
+<li><div><strong>Progress file</strong><span class="lv-control-result">Charter rule 5a</span></div><p>Every job keeps a progress file from its first action.</p></li>
+<li><div><strong>Second-model review</strong><span class="lv-control-result">Accept-with-fixes</span></div><p>Came back by 11:48 PM; the fixes were applied but not re-checked.</p></li>
+<li><div><strong>Blank-page calibration</strong><span class="lv-control-result">Passed on round 380</span></div><p>Round 380’s blank calibration pages passed, and its candidate passed source review, 652 tests and hosted CI, yet none of its 16 timing scenarios completed while six jobs shared the PC.</p></li>
+</ul><nav class="lv-proof-links" aria-label="Public evidence references">
+<a href="https://absentbornlabs.org/docs/lab/2026-12-07.json">Sanitized checkpoint summary <span aria-hidden="true">↗</span></a></nav></details>
+<aside class="lv-boundary"><span class="lv-kicker">Where this claim stops</span><p>The heartbeat watcher is not installed, the dispatcher still records provider errors as "no final summary", and nothing from any UI round was merged or installed.</p><details><summary>What would change the conclusion?</summary><p>Re-check the watcher’s fixes, install it with a one-command undo, patch the dispatcher to record the provider’s actual error, and rerun the 16 timing scenarios on a quiet PC without loosening the 16.7 ms bar.</p></details></aside>
+</div>
+<nav class="lv-record-jumps" aria-label="Original narrative sections" data-lv-record-jumps="" hidden=""><p class="lv-record-kicker">In the original narrative</p><div data-lv-record-jump-list=""></div></nav>
+<nav class="lv-record-chronology" aria-label="Daily record chronology">
+<a class="lv-record-neighbor" href="https://absentbornlabs.org/lab/2026-12-06/"><span class="lv-record-kicker">Previous record · older</span><span class="lv-record-neighbor-date"><span aria-hidden="true">← </span><time datetime="2026-12-06">2026-12-06</time></span><span class="lv-record-neighbor-title">Green checks, broken code</span></a>
+<a class="lv-record-neighbor" href="https://absentbornlabs.org/lab/2026-12-08/"><span class="lv-record-kicker">Next record · newer</span><span class="lv-record-neighbor-date"><time datetime="2026-12-08">2026-12-08</time><span aria-hidden="true"> →</span></span><span class="lv-record-neighbor-title">Memory, not code, was the limit</span></a>
+</nav>
+<p class="lv-record-footnote">A dated evidence view. Publication and review dates remain in the original record below.</p>
+</section>

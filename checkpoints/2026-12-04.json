@@ -1,0 +1,107 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-04",
+  "prepared_on": "2026-12-08",
+  "first_published_on": "2026-12-09",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-04/",
+  "title": "Done reports checked against the live page",
+  "checkpoint": "America/New_York work date. Catch-up entry prepared December 8 from fleet coordinator reports and project files.",
+  "evidence_scope": "Catch-up entry prepared December 8 from fleet coordinator reports and project files; first published 2026-12-09.",
+  "observations": [
+    "A worker's \"done\" is a claim about a live page, and on December 4 the only reports that held were the ones someone checked against the page itself.",
+    "The console began the day merged but not live. The build it served at dawn was from 11:10 PM on December 3, unchanged for about seven hours while newer reviewed work sat merged, because the work item that clears the deploy hold was never picked up overnight. Clearing it exposed the next block: 41 of the 54 changed files were not on the deploy target's allowed list. After that list was fixed and the console was told which sign-in is its owner's, the new release went live at 6:07 AM. The limit: the alert meant to catch a merged change that never goes live was still a job in progress, so nothing would have flagged a repeat.",
+    "At 6:40 AM Asif reports that the console, with him signed in, said owner authentication was required. The coordinator traced it to the owner check, which treated the token every signed-in person receives as a service identity and refused it. None of the console's 260 tests built a token of that type, so every test passed. The fix was live at 7:00 AM, about 20 minutes from diagnosis, in two reviewed pull requests. The limit: the receipts hold no reload by Asif after the fix, so it is proven by tests and a deploy, not yet by its one user."
+  ],
+  "measurements": [
+    {
+      "label": "Console problems not fixed at the live check",
+      "value": 9,
+      "unit": "problems",
+      "note": "Live check 8:43 to 8:50 PM; 6 fixes seen; 4 pages returned \"not found\"."
+    },
+    {
+      "label": "Console fixes seen at the live check",
+      "value": 6,
+      "unit": "fixes",
+      "note": "Live check 8:43 to 8:50 PM."
+    },
+    {
+      "label": "Console tests",
+      "value": 260,
+      "unit": "tests",
+      "note": "None built a signed-in token type; every test passed."
+    },
+    {
+      "label": "Changed files missing from the deploy allowed list",
+      "value": 41,
+      "unit": "files",
+      "note": "Of 54 changed files."
+    },
+    {
+      "label": "Jobs page height",
+      "value": 4600,
+      "unit": "pixels",
+      "note": "About; was 75,000; 25 jobs per page."
+    },
+    {
+      "label": "Systems page height",
+      "value": 9600,
+      "unit": "pixels",
+      "note": "About; was about 39,000."
+    },
+    {
+      "label": "PC worker lanes",
+      "value": 8,
+      "unit": "lanes",
+      "note": "From 5 at 5:28 AM; review advisory 7."
+    },
+    {
+      "label": "PC weekly allowance left",
+      "value": 63,
+      "unit": "percent",
+      "note": "At 7:18 AM; 89 percent at midnight."
+    },
+    {
+      "label": "12-lane change tests passed",
+      "value": 115,
+      "unit": "tests",
+      "note": "Review unread when the coordinator session ran out of usage at 7:30 AM."
+    },
+    {
+      "label": "Lab entries refreshed",
+      "value": 14,
+      "unit": "entries",
+      "note": "38 text fixes across 16 pages; the other 88 entries held byte-identical."
+    },
+    {
+      "label": "Fix jobs queued",
+      "value": 2,
+      "unit": "jobs",
+      "note": "Queued at 8:47 PM."
+    }
+  ],
+  "not_shipped": "Nine console problems found at 8:50 PM; the two jobs queued to fix them had not reported a fix by midnight. The cause of three console jobs reporting done while their live pages had not changed. The 12-lane change: built and tested, but its review was not acted on by the session that built it. The merged-to-live alert. Any repair of the PC's failing system drive.",
+  "next": "Run the two queued fix jobs and record why the three jobs were reported done. Make one real signed-in action a release gate for any change that touches sign-in. Re-check the console live, on phone and desktop, when each fix reports done.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Problems not fixed",
+      "value": "9 at 8:50 PM",
+      "note": "Six fixes were really there; four pages returned \"not found\"."
+    },
+    {
+      "label": "Console tests",
+      "value": "260 all passed",
+      "note": "None built the token every signed-in person receives."
+    },
+    {
+      "label": "PC worker lanes",
+      "value": "8 from 5, at 5:28 AM",
+      "note": "A Codex review accepted eight, advising seven while the backup read the failing drive."
+    }
+  ]
+}

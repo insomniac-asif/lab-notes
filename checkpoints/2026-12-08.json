@@ -1,0 +1,95 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-08",
+  "prepared_on": "2026-12-08",
+  "first_published_on": "2026-12-09",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-08/",
+  "title": "Memory, not code, was the limit",
+  "checkpoint": "America/New_York work date. Prepared December 8 from fleet coordinator reports.",
+  "evidence_scope": "Prepared December 8 from fleet coordinator reports; first published 2026-12-09.",
+  "observations": [
+    "The day's hard limit was memory, not code: one leaking Windows service held about 42 GB of the PC's 95.8 GB memory budget and killed three build jobs, while no review produced a serious bug that held up against the code.",
+    "At 2:24 PM the PC hit its memory ceiling and the round 9 UI fix and the C9 and C5 fixes died. The fleet's own build machine was using 12.5 GB. A Windows app-install service held about 41 GB and kept growing, from 41.0 to 41.9 GB in about an hour. Restarting it only half worked: the old process got stuck exiting and kept its 42.4 GB until it finally let go, and memory in use fell back to 45 GB. The three jobs were requeued with a note to pick up any partial work from the runs that died. The limit: nothing stops a leak like this from happening again yet. A second page file on the 8 TB drive is configured but not active; enlarging it to 64 GB and the reboot that activates it are still the owner's to do.",
+    "Constet, the claim checker, closed its review round on five parts. C4, C5, C6, C8 and C9 each got one Claude review, all accept-with-conditions. C5, C6 and C8 also got an outside review today, none with a serious bug that held up against the code; C4 and C9 count an earlier outside review, per the plan. The limit: all five are private draft pull requests, and none is merged. The outside reviews ran under a new $1-a-day budget and cost $0.11 for two of them. In one, the outside model marked C8 'revise' over a finding it graded serious, but checking the code at that commit showed the warning it asked for was already in the report, so the coordinator regraded it minor. The limit: that regrade is the coordinator's own reading of the code, not a second review; its reasoning is recorded in a private disposition note."
+  ],
+  "measurements": [
+    {
+      "label": "PC memory budget",
+      "value": 95.8,
+      "unit": "GB",
+      "note": "The ceiling the PC hit at 2:24 PM."
+    },
+    {
+      "label": "Leaking service, peak",
+      "value": 42.4,
+      "unit": "GB",
+      "note": "A Windows app-install service; grew from 41.0 to 41.9 GB in about an hour."
+    },
+    {
+      "label": "Fleet build machine",
+      "value": 12.5,
+      "unit": "GB",
+      "note": "In use when the ceiling was hit."
+    },
+    {
+      "label": "Memory in use after release",
+      "value": 45,
+      "unit": "GB",
+      "note": "After the stuck process let go."
+    },
+    {
+      "label": "Jobs killed",
+      "value": 3,
+      "unit": "jobs",
+      "note": "At 2:24 PM: round 9 UI fix, C9 and C5; requeued."
+    },
+    {
+      "label": "Constet parts reviewed",
+      "value": 5,
+      "unit": "parts",
+      "note": "C4, C5, C6, C8 and C9; all accept-with-conditions; none merged."
+    },
+    {
+      "label": "Outside review cost",
+      "value": 0.11,
+      "unit": "USD",
+      "note": "For two of them, under a new $1-a-day budget."
+    },
+    {
+      "label": "B2 inherited tests",
+      "value": 132,
+      "unit": "tests",
+      "note": "Plus 20 contract tests and 47 of 47 file checks; the 132-test run was skipped after the fix."
+    },
+    {
+      "label": "Round 9 lines added",
+      "value": 62,
+      "unit": "lines",
+      "note": "14 removed; on a branch, not pushed."
+    }
+  ],
+  "not_shipped": "No Constet part was merged. Round 9 has no preview; round 8's preview expired at 3:45 PM and its replacement waits on the owner. B2 is queued to install only after the skipped 132-test run passes. The larger page file is not active; it needs the owner's settings change and a reboot. The health-check fix is not reviewed or served.",
+  "next": "Finish the integration branch queued today (an earlier part as base, then the five reviewed parts merged one at a time) and run the full test suite. Re-run the claim checker against real fleet reports on that branch. Reboot with the larger page file once the running jobs finish, then re-measure the memory ceiling.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Leaking service",
+      "value": "42.4 GB of 95.8 GB",
+      "note": "Memory in use fell back to 45 GB once it let go."
+    },
+    {
+      "label": "Jobs killed",
+      "value": "3 at 2:24 PM",
+      "note": "Round 9 UI fix, C9 and C5; requeued."
+    },
+    {
+      "label": "Constet parts reviewed",
+      "value": "5 none merged",
+      "note": "All accept-with-conditions."
+    }
+  ]
+}
