@@ -12,13 +12,13 @@
 
 ## Why this exists
 
-I run a lab on my own hardware, and I wanted a daily record of what actually moved, broke, or surprised. The default drafter is the AI system that lives in the lab. A named agent may occasionally prepare a catch-up entry from sealed receipts; that exception is disclosed in the entry instead of being passed off as local-ABL output. Every entry keeps its provenance, and a day with nothing real in it gets no entry at all.
+I run a lab on my own hardware, and I wanted a daily record of what actually moved, broke, or surprised. The default drafter is the AI system that lives in the lab. A catch-up entry may occasionally be prepared from sealed receipts instead. Entries do not name a preparer or a model. Every entry keeps its dates and evidence, and a day with nothing real in it gets no entry at all.
 
 This repo is the disclosure as much as it is the logs. The rules below went up before the first log did — on purpose. If the process isn't stated plainly up front, the output can't be trusted later.
 
 ## How a log gets made
 
-The default path is nightly: a pipeline on my own hardware gathers the day's real activity, and my local AI system (ABL) drafts the log. A manual catch-up entry may instead be prepared by a named agent from sealed evidence. It must state who prepared it, when the work occurred, and the real publication date. Corrections land as appended notes rather than silent rewrites.
+The default path is nightly: a pipeline on my own hardware gathers the day's real activity, and my local AI system (ABL) drafts the log. A manual catch-up entry may instead be prepared from sealed evidence. It must state when the work occurred and the real publication date; it does not name who or what prepared it. Corrections land as appended notes rather than silent rewrites.
 
 ```mermaid
 flowchart TD
