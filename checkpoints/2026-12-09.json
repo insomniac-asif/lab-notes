@@ -1,0 +1,108 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-09",
+  "prepared_on": "2026-12-10",
+  "first_published_on": "2026-12-10",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-09/",
+  "title": "The drive itself was the limit",
+  "checkpoint": "America/New_York work date. Prepared December 10 from fleet coordinator reports and the drive session's reports.",
+  "evidence_scope": "Prepared December 10 from fleet coordinator reports and the drive session's reports; first published 2026-12-10.",
+  "observations": [
+    "The day's hard limit was the main drive itself: the PC's 2 TB SSD began logging bad-block errors, and every recovery step after that was about getting a complete second copy of the Linux workspace off it before any repair was attempted.",
+    "At 7:47 AM a shrink of the Linux disk image failed with a disk read error (cyclic redundancy check), and the disk stayed at 983.2 GB. A file backup ran from 9:09 AM and finished at 2:02 PM: 190.8 GB in four parts, all 3 archives read back cleanly, and no unreadable files among the files it covered. The limit: it skipped the installed-programs folder and model stores on purpose, and its database dumps were not test-restored.",
+    "A full export of the workspace started at 3:08 PM and stalled five minutes later at 6.65 GB. The drive logged 17,993 bad-block events from 3:00 PM until the 3:50 PM shutdown; Linux came back at 3:51 PM with 20 services online. Listing the cut-off export (67,188 entries) pointed to the damaged file: a 3.34 GB downloaded model file, not original work. A 60-second test read set off errors within 2 seconds, 484 in all. A second copy that skips only that file started at 5:13 PM and wrote 128 GB in 24 minutes with no new errors. The limit: that was a progress reading, not a finished copy.",
+    "At 7:29 PM that copy stopped on a second damaged model file, 2.7 GB, after 565.2 GB and 2,281,716 entries. The drive then reset 33 times between 7:30 and 7:55 PM, and the Linux disk went offline at 7:56 PM. The watchdog stopped the copy within 14 seconds but wrongly judged the errors over and did not shut Linux down; a manual shutdown returned at 9:57 PM and Linux was back at 9:58 PM. The owner chose to skip the second file and keep copying. Part 1 was read back in full from the 8 TB drive, and a top-up archive of what it lacked (67,092 entries, 17.1 GB) was written and verified by 11:48 PM. Of the 2,348,803 entries in the workspace, all are in the copy except the two damaged files and 10 socket files. The limit: the check is a read-back plus a comparison of names, sizes and dates; no file contents were compared, the reports record no restore test, the drive's wear and spare-block health is still unread, and Windows still calls the drive healthy."
+  ],
+  "measurements": [
+    {
+      "label": "Disk image size",
+      "value": 983.2,
+      "unit": "GB",
+      "note": "A shrink failed at 7:47 AM with a disk read error; the disk stayed at this size."
+    },
+    {
+      "label": "File backup",
+      "value": 190.8,
+      "unit": "GB",
+      "note": "Four parts; all 3 archives read back cleanly; database dumps were not test-restored."
+    },
+    {
+      "label": "Full export, stalled",
+      "value": 6.65,
+      "unit": "GB",
+      "note": "Started at 3:08 PM and stalled five minutes later."
+    },
+    {
+      "label": "Bad-block events, afternoon",
+      "value": 17993,
+      "unit": "events",
+      "note": "From 3:00 PM until the 3:50 PM shutdown."
+    },
+    {
+      "label": "First damaged model file",
+      "value": 3.34,
+      "unit": "GB",
+      "note": "A downloaded model file, not original work."
+    },
+    {
+      "label": "Second damaged model file",
+      "value": 2.7,
+      "unit": "GB",
+      "note": "The second copy stopped on it at 7:29 PM."
+    },
+    {
+      "label": "Second copy, part 1",
+      "value": 565.2,
+      "unit": "GB",
+      "note": "2,281,716 entries; read back in full from the 8 TB drive."
+    },
+    {
+      "label": "Second copy, top-up archive",
+      "value": 17.1,
+      "unit": "GB",
+      "note": "67,092 entries; written and verified by 11:48 PM."
+    },
+    {
+      "label": "Workspace entries",
+      "value": 2348803,
+      "unit": "entries",
+      "note": "All are in the copy except the two damaged files and 10 socket files."
+    },
+    {
+      "label": "Drive resets",
+      "value": 33,
+      "unit": "resets",
+      "note": "Between 7:30 and 7:55 PM; the Linux disk went offline at 7:56 PM."
+    },
+    {
+      "label": "Planner failures in a row",
+      "value": 825,
+      "unit": "failures",
+      "note": "By the coordinator's count; the rebuilt planner then ran two ticks with zero failures."
+    }
+  ],
+  "not_shipped": "The second copy was checked by read-back and by names, sizes and dates only; no restore has been tested. Two downloaded model files (3.34 GB and 2.7 GB) sit on bad blocks and are in no backup; both can be downloaded again. No repair was made to the drive. Disk check, repair and replacing the drive are the owner's calls. The disk image shrink failed; the disk is still 983.2 GB. The full export was stopped at 6.65 GB and never completed. Work running in Linux between 7:56 and 9:58 PM was lost and may need re-queuing. A new safety stop that shuts Linux down on the first storage error passed a dry run at 10:41 PM; its real shutdown was not exercised. Five security fixes are not landed: four are accepted with fixes still required, and the job to land the fifth stopped. The output-contract change is not installed; one check reads \"unknown\". A command-line test of a model worker failed on account type, and its API key was refused on format; that job now needs the owner. No calls were made and $0 was spent.",
+  "next": "Read the drive's wear and spare-block report from an administrator session. After that, the owner decides on any repair or replacement of the drive. Re-queue any work lost in the evening outage. Diagnose the \"unknown\" check and retry the output-contract install. Apply the required fixes and land the five security fixes, including wiring the job that stopped.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Second copy, part 1",
+      "value": "565.2 GB read back in full",
+      "note": "2,281,716 entries; a top-up archive of 17.1 GB holds what it lacked."
+    },
+    {
+      "label": "Drive resets",
+      "value": "33 between 7:30 and 7:55 PM",
+      "note": "The Linux disk went offline at 7:56 PM."
+    },
+    {
+      "label": "Damaged model files",
+      "value": "2 in no backup",
+      "note": "3.34 GB and 2.7 GB; both can be downloaded again."
+    }
+  ]
+}
