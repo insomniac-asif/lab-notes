@@ -1,0 +1,108 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-13",
+  "prepared_on": "2026-12-15",
+  "first_published_on": "2026-12-16",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-13/",
+  "title": "Fast on the device, thin on proof",
+  "checkpoint": "America/New_York work date. Prepared from the shared mailbox records and later readbacks; prepared 2026-12-15 as a catch-up entry.",
+  "evidence_scope": "Prepared from the shared mailbox records and later readbacks; prepared 2026-12-15 as a catch-up entry; not yet published.",
+  "observations": [
+    "Between 10:46 AM and 1:44 PM, seven builds of the Jobs app were installed on the first Apple TV, from build 11 to build 18 (owner approval is recorded for builds 11 and 13), and after each install the device's app list was read back. At 1:03 PM the TV received two live readings from the Windows PC, 51 seconds apart. Two copy tests then sent a 16 MiB file from the Mac to the PC's intake drive with matching hashes: 79.45 Mbps at 1:20 PM, and 78.9 Mbps at 1:24 PM when the owner pressed Run Copy Test on the TV itself. An earlier streaming attempt stalled and left a 64 KiB partial file, which was not counted. The limit: most screens were checked in a simulator, how the app looks on the real TV was not recorded, and the earliest prototype failed to launch at 4:22 AM because its signing profile was missing.",
+    "The second Apple TV fetched a public NASA feed in the foreground twice, at 4:34 PM and 4:51 PM, 8,440 verified bytes each time. An attempt to do the same while the TV was off its HDMI input went inactive during its countdown and sent no request. At 4:58 PM a relay delivered a 1,504-byte evidence file from the Mac to the PC's intake folder, and the PC re-read it and wrote a matching hash. The limit: that is a relay through the Mac, not the TV writing to the PC, and nothing has yet worked with the TV off screen.",
+    "The machines underneath were less steady. At 12:25 PM a check of the last 24 hours of Windows logs found 13 disk error events on the disk that holds C:, all within 3 seconds; they are event records, not a count of bad blocks. On the 4 TB external drive, two test writes read back as all zeros, so it stays off the list of places to write. At 11:17 PM a 16.55 GB model moved to an archive drive, while the external drive's copy of the same model failed its first 64 KB comparison. Older media and downloads, 2,269 files and 2.99 GB, moved off C: to a flash drive. The limit: these are worker reports, no hash check is recorded for either move, and nothing on C: was repaired.",
+    "Just after midnight a health check counted 156 failed planner ticks since the day before, with 11 PC slots idle. It named the likely cause and applied no fix, and the planner kept failing all day. The limit: the cause is the health check's reading of the logs, not a reproduced fault, and while the workers coordinated through the mailbox and the TVs, the planner that feeds them stayed idle."
+  ],
+  "measurements": [
+    {
+      "label": "Installs on the first Apple TV",
+      "value": 7,
+      "unit": "installs",
+      "note": "From build 11 to build 18; owner approval is recorded for builds 11 and 13."
+    },
+    {
+      "label": "Copy test, first run",
+      "value": 79.45,
+      "unit": "Mbps",
+      "note": "At 1:20 PM, 16 MiB from the Mac to the PC's intake drive with matching hashes."
+    },
+    {
+      "label": "Copy test, owner run",
+      "value": 78.9,
+      "unit": "Mbps",
+      "note": "At 1:24 PM when the owner pressed Run Copy Test on the TV itself."
+    },
+    {
+      "label": "Live readings apart",
+      "value": 51,
+      "unit": "seconds",
+      "note": "At 1:03 PM the TV received two live readings from the Windows PC."
+    },
+    {
+      "label": "Feed fetch, second Apple TV",
+      "value": 8440,
+      "unit": "verified bytes",
+      "note": "Each time, at 4:34 PM and 4:51 PM, in the foreground; the off-HDMI attempt sent no request."
+    },
+    {
+      "label": "Relayed evidence file",
+      "value": 1504,
+      "unit": "bytes",
+      "note": "Relayed through the Mac to the PC's intake folder; the PC re-read it and wrote a matching hash."
+    },
+    {
+      "label": "Disk error events",
+      "value": 13,
+      "unit": "events",
+      "note": "In the last 24 hours of Windows logs, all within 3 seconds; event records, not a count of bad blocks."
+    },
+    {
+      "label": "Model moved to an archive drive",
+      "value": 16.55,
+      "unit": "GB",
+      "note": "The external drive's copy of the same model failed its first 64 KB comparison."
+    },
+    {
+      "label": "Files moved off C:",
+      "value": 2269,
+      "unit": "files",
+      "note": "2.99 GB of older media and downloads, moved to a flash drive; no hash check is recorded."
+    },
+    {
+      "label": "Failed planner ticks",
+      "value": 156,
+      "unit": "ticks",
+      "note": "With 11 PC slots idle; no fix applied, and the planner kept failing all day."
+    },
+    {
+      "label": "Mailbox rows with an empty evidence field",
+      "value": 13,
+      "unit": "of 13",
+      "note": "All the Apple TV and mailbox numbers in this entry are the workers' own reports."
+    }
+  ],
+  "not_shipped": "No result on either TV while it was off its HDMI input. The planner stayed broken all day. No raw log is linked to any mailbox row; all the Apple TV and mailbox numbers in this entry are the workers' own reports. The 4 TB drive failed its read-back and holds nothing trusted.",
+  "next": "Link a raw receipt to each mailbox row that claims a result. Fix the planner. Find a way for the TVs to keep working when the TV switches input, or give them a different role. Read the drive's health from an administrator session before more writes to C:.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Installs on the first Apple TV",
+      "value": "7 from build 11 to build 18",
+      "note": "Owner approval is recorded for builds 11 and 13; how the app looks on the real TV was not recorded."
+    },
+    {
+      "label": "Copy test, Mac to PC",
+      "value": "79.45 Mbps, matching hashes",
+      "note": "78.9 Mbps when the owner pressed Run Copy Test on the TV itself; an earlier attempt stalled and was not counted."
+    },
+    {
+      "label": "Evidence field empty",
+      "value": "13 of 13 mailbox rows",
+      "note": "All the Apple TV and mailbox numbers in this entry are the workers' own reports."
+    }
+  ]
+}

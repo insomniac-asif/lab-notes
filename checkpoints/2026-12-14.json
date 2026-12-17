@@ -1,0 +1,102 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-14",
+  "prepared_on": "2026-12-15",
+  "first_published_on": "2026-12-16",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-14/",
+  "title": "The dispatcher stopped at 12:57 AM",
+  "checkpoint": "America/New_York work date. Prepared from the shared mailbox records and the PC's logs as read on Dec 15; prepared 2026-12-15 as a catch-up entry.",
+  "evidence_scope": "Prepared from the shared mailbox records and the PC's logs as read on Dec 15; prepared 2026-12-15 as a catch-up entry; not yet published.",
+  "observations": [
+    "The dispatcher's last finished tick was at 12:57 AM. At 1:12 AM an empty lock file for worker connections was created and never released; a tick run by hand on Dec 15 failed on that lock as \"worker connections busy\". At 3:12 AM four health checks started failing, one of them reporting the worker connection state as missing, stale or inconsistent. The health page was last written at 9:57 AM; its scheduled task is disabled, so it went stale too. The limit: the outage and its cause were read from file dates and logs on Dec 15, when the lock was renamed aside and ticks resumed at 3:04 PM; nothing was measured live on Dec 14, and the 15 minutes between the last tick and the lock are not explained.",
+    "Between 1:22 and 2:00 AM the owner had the Linux workspace stopped and asked for material on C: and A: to move to the two drives taken from the old Linux desktop. During the day the PC worker removed 66,431 files, 6.42 GB, only after each was verified at its new home, and C: had 233.66 GB free at its 6:55 PM report. At 10:39 AM three recovery copies matched their sources by hash, 69,574,098 bytes in all, with the originals kept and zero bytes reclaimed. A 565.2 GB backup chunk was larger than the 455.5 GB free on the archive drive, so it was not copied. A capped query of C:'s disk log returned 100 bad-block events. The limit: the removals and the recovery copies are the workers' own reports, and C: was still far from the owner's target, stated as 1 TB free on Dec 13 and relayed by a worker that evening as 500 GB used or less.",
+    "By the workers' own records, the mailbox between the PC worker and the Mac worker passed a full round trip. The PC worker's scheduled wake picked up a queued row at 12:40 PM and replied, and the Mac worker's hourly cloud receiver saved a return receipt at 1:05 PM. Two attempts at 11:39 AM to set up an email trigger failed validation. Two more workers registered, and two of their rows were marked done although the work was analysis only and nothing ran. The limit: the round trip ran on timers, not on automatic pickup; the rows do not prove which worker wrote them, and the next day's PC session could not verify pickup on the Mac side. A storage check queued at 2:20 PM got no reply.",
+    "On the first Apple TV, build 35 was installed at 8:02 AM and, by the mailbox record, build 37 later that morning. A Mac-only security rehearsal of the private feed at 8:34 AM rejected unauthenticated reads and marked a replayed sample stale at 65 seconds. At 9:33 AM a test client was refused on all ten routes other than capacity. At 9:59 PM six remote-input tests passed in the simulator. The limit: these are the Mac worker's own records; the TV returned no verified feed receipt that morning, an evening note records feed requests from it but nothing read on screen, nothing new was installed after the simulator tests, and the records disagree on whether the TV runs build 35 or build 37."
+  ],
+  "measurements": [
+    {
+      "label": "Dispatcher stopped",
+      "value": 38,
+      "unit": "hours",
+      "note": "Last finished tick at 12:57 AM; ticks resumed at 3:04 PM on Dec 15. The 15 minutes between the last tick and the lock are not explained."
+    },
+    {
+      "label": "Health checks failing",
+      "value": 4,
+      "unit": "checks",
+      "note": "From 3:12 AM; one reported the worker connection state as missing, stale or inconsistent."
+    },
+    {
+      "label": "Files removed",
+      "value": 66431,
+      "unit": "files",
+      "note": "6.42 GB, only after each was verified at its new home; the workers' own reports."
+    },
+    {
+      "label": "C: free",
+      "value": 233.66,
+      "unit": "GB",
+      "note": "At its 6:55 PM report; the owner's target was stated as 1 TB free on Dec 13."
+    },
+    {
+      "label": "Recovery copies",
+      "value": 3,
+      "unit": "copies",
+      "note": "Matched their sources by hash, 69,574,098 bytes in all; originals kept, zero bytes reclaimed."
+    },
+    {
+      "label": "Backup chunk not copied",
+      "value": 565.2,
+      "unit": "GB",
+      "note": "Larger than the 455.5 GB free on the archive drive."
+    },
+    {
+      "label": "Bad-block events",
+      "value": 100,
+      "unit": "events",
+      "note": "From a capped query of C:'s disk log."
+    },
+    {
+      "label": "Routes refused to a test client",
+      "value": 10,
+      "unit": "routes",
+      "note": "All ten routes other than capacity, at 9:33 AM."
+    },
+    {
+      "label": "Replayed sample marked stale",
+      "value": 65,
+      "unit": "seconds",
+      "note": "Mac-only security rehearsal of the private feed at 8:34 AM; unauthenticated reads rejected."
+    },
+    {
+      "label": "Remote-input tests passed",
+      "value": 6,
+      "unit": "tests",
+      "note": "In the simulator at 9:59 PM; nothing new was installed after the simulator tests."
+    }
+  ],
+  "not_shipped": "The dispatcher stayed down all day; no job ran through it after 12:57 AM. The health page went stale with its task turned off. The Linux workspace stayed stopped, with no verified copy elsewhere. The mailbox has no automatic pickup; one queued row went unanswered. No feed receipt from the TV; the build number on it is unresolved.",
+  "next": "Release or rename the stale lock and get the dispatcher ticking, alert someone when no tick has finished for an hour, turn the health page's task back on, and settle which build the TV runs, from the device itself.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Dispatcher stopped",
+      "value": "38 hours, from 12:57 AM",
+      "note": "Ticks resumed at 3:04 PM on Dec 15; the 15 minutes between the last tick and the lock are not explained."
+    },
+    {
+      "label": "Health checks failing",
+      "value": "4 from 3:12 AM",
+      "note": "The health page went stale too; its scheduled task is disabled."
+    },
+    {
+      "label": "Files removed",
+      "value": "66,431 6.42 GB; the workers' own report",
+      "note": "C: had 233.66 GB free at its 6:55 PM report, far from the owner's 1 TB target."
+    }
+  ]
+}

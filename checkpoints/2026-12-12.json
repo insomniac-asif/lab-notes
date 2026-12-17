@@ -1,0 +1,96 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-12",
+  "prepared_on": "2026-12-15",
+  "first_published_on": "2026-12-16",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-12/",
+  "title": "A restart, then a silent planner",
+  "checkpoint": "America/New_York work date. Prepared from the workers' recovery notes and later readbacks; prepared 2026-12-15 as a catch-up entry.",
+  "evidence_scope": "Prepared from the workers' recovery notes and later readbacks; prepared 2026-12-15 as a catch-up entry; not yet published.",
+  "observations": [
+    "The owner restarted the PC at 9:39 AM. By 9:45 AM commit memory use was at 29%, and the service that had held about 34.6 GB the night before held about 59 MiB. C: had 96.9 GiB free. The limit: these readings come from a worker's recovery note, and nothing changed the cause, so the service could grow again on the next run of bare `python`.",
+    "The same note showed that the 4 TB external drive could not be trusted. Windows marked it \"Scan Needed\" after a file system event at 9:44 AM, and two of its folders read as corrupted. Of the first batch of model files copied to it, 99 of 100 were accepted and one, about 18.56 GB, failed its hash check; a later batch had 25 of 71 files intact. The limit: the drive's real capacity and health were not tested that day, and no copy on it counts as a backup. A rescue disk image did copy cleanly to a flash drive: 1,381,629,952 bytes, read back and matched.",
+    "At 10:32 AM the planner reserved brief 6573. Its source changed at 10:41 AM, and the brief finished at 10:44 AM, the last time the planner wrote its state. From 10:49 AM every tick failed with the same error: the source had changed before the brief closed. No fix was applied that day. The limit: the cause, named by a health diagnosis just after midnight on Dec 13, is a reading of the logs, not a reproduced fault.",
+    "In the evening the owner asked for both Apple TVs to be put to always-on work. At 11:23 PM the Mac worker reported both playing at the same time, and three minutes later the owner reported that both stop when the TV switches to another HDMI input. At 11:46 PM the display check began reading 0 of 2 TVs with a fresh receiver report. At 11:55 PM, by a worker's own note, the PC worker's queue held 874 waiting files, but its roster reader stops after 256 entries, so the roster showed 0. At 11:57 PM a message between the PC worker and the Mac worker was written and read back through the shared mailbox. The limit: that proves message access only; no device job ran through it."
+  ],
+  "measurements": [
+    {
+      "label": "Commit memory use",
+      "value": 29,
+      "unit": "percent",
+      "note": "At 9:45 AM, after the owner restarted the PC at 9:39 AM."
+    },
+    {
+      "label": "Service memory after restart",
+      "value": 59,
+      "unit": "MiB",
+      "note": "From about 34.6 GB the night before; nothing changed the cause, so the service could grow again."
+    },
+    {
+      "label": "C: free space",
+      "value": 96.9,
+      "unit": "GiB",
+      "note": "By the same recovery note."
+    },
+    {
+      "label": "First batch accepted",
+      "value": 99,
+      "unit": "of 100 files",
+      "note": "One file, about 18.56 GB, failed its hash check."
+    },
+    {
+      "label": "Later batch intact",
+      "value": 25,
+      "unit": "of 71 files",
+      "note": "The drive's real capacity and health were not tested that day."
+    },
+    {
+      "label": "Rescue disk image",
+      "value": 1381629952,
+      "unit": "bytes",
+      "note": "Copied to a flash drive, read back and matched."
+    },
+    {
+      "label": "Planner failures by Dec 15",
+      "value": 449,
+      "unit": "in a row",
+      "note": "At 3:18 PM on Dec 15; briefs were written again at 3:37 PM."
+    },
+    {
+      "label": "TVs with a fresh receiver report",
+      "value": 0,
+      "unit": "of 2",
+      "note": "The display check at 11:46 PM."
+    },
+    {
+      "label": "Queue waiting files",
+      "value": 874,
+      "unit": "files",
+      "note": "The roster reader stops after 256 entries, so the roster showed 0."
+    }
+  ],
+  "not_shipped": "The planner was broken from 10:49 AM and stayed broken; no fix was applied that day. The leak's cause, the bare python command, was left in place. The 4 TB drive holds no trusted copy; one model file failed its hash and a later batch was mostly incomplete. No proof that either Apple TV keeps working off its HDMI input.",
+  "next": "Settle or clear the stuck brief and get the planner writing again; change the PATH so the leak cannot return; test the 4 TB drive's real capacity before writing to it again; and fix the roster reader so a full queue cannot show as empty.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Service memory after restart",
+      "value": "59 MiB, from about 34.6 GB",
+      "note": "By 9:45 AM commit memory use was at 29%; nothing changed the cause."
+    },
+    {
+      "label": "First batch accepted",
+      "value": "99 of 100; a later batch 25 of 71",
+      "note": "One, about 18.56 GB, failed its hash check; no copy on the drive counts as a backup."
+    },
+    {
+      "label": "Planner failures by Dec 15",
+      "value": "449 in a row",
+      "note": "The last planner-state write was 10:44 AM on Dec 12; briefs were written again at 3:37 PM on Dec 15."
+    }
+  ]
+}
