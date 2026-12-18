@@ -1,0 +1,114 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-15",
+  "prepared_on": "2026-12-16",
+  "first_published_on": "2026-12-17",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-15/",
+  "title": "The drive sold as 4 TB was a fake",
+  "checkpoint": "America/New_York work date. Prepared from the PC session of Dec 15, afternoon and evening, and the shared mailbox; refreshed 2026-12-16 after the day ended.",
+  "evidence_scope": "Prepared from the PC session of Dec 15, afternoon and evening, and the shared mailbox; refreshed 2026-12-16 after the day ended; not yet published.",
+  "observations": [
+    "At 2:56 PM the status page read that no dispatcher tick had finished for 2279 minutes. A tick run by hand failed as \"worker connections busy\" on a lock file left on Dec 14 at 1:12 AM; it was renamed aside, not deleted, and a full tick ran at 3:04 PM. The next dry tick skipped all four health briefs on stale usage readings. Fresh readings gave the PC worker 87% of its week, and the Mac worker 85% once the gate stopped requiring a 5-hour window the Mac no longer reports; both lanes read ready by 3:14 PM. The limit: the lock caused the outage, but why it was never released is not known.",
+    "At 3:10 PM the PATH change approved on Dec 11 was made: bare `python` now resolves to Python 3.12.10 instead of the install manager, checked with a new path lookup. Just before the change, with the PC up since a 12:54 AM restart, the leaking service held 0.57 GB. The limit: programs already open keep the old order until they restart, and the `py` command was not reported as changed. The move of the last downloads files to a second flash drive, E:, finished at 3:17 PM: 2,702 of 2,702 files copied, verified and removed from C:, so E: now holds the only copy. By 4:27 PM the planner showed 0 failures, after 449 in a row at 3:18 PM, and 18 briefs written that day; what fixed it is not confirmed.",
+    "In the evening the drive itself was checked. Its enclosure reported a generic chip with no serial number and a size of exactly 4,194,304,000,000 bytes, and Windows had logged file-system corruption on it on Dec 12 and 13. At 8:46 PM the 358-file test written on Dec 11 read back whole only in its first six files, and the sample across all 492 files found 442 of 448 GB reading as zeros. The owner asked for it to be reformatted without losing the data on it, and for its real size. It reads at about 15 MB a second, so a full read takes about eight hours; by 9:48 PM 10 files with real data had been saved and verified to A:. At 10:10 PM an erase was armed to start only after every data file is copied and verified. The limit: this was a sample check, and the full read and the true size were still to come.",
+    "The stop alarm was proved on the second try. A first proof at 9:03 PM saw the stop but timed out before any text left. Then the dispatcher was paused on purpose at 10:35 PM, and the alarm sent its text at 11:06:54 PM, 34 minutes after the last finished run; the owner confirmed it arrived. At 11:13 PM a merge check for Constet passed: the ledger verified with 7 rows on a copy of the real ledger, and a wrong head was rejected. The limit: all 7 real claim records still came back incomplete, and, by the job's own status line, the crawler's first gate run passed 137 cases and failed 1, so its other runs were not started. The owner kept Constet's whole finish line due Friday, Dec 18."
+  ],
+  "measurements": [
+    {
+      "label": "Read back as zeros",
+      "value": 442,
+      "unit": "GB",
+      "note": "Of the 448 GB stored on the drive, across all 492 files; a sample check, not a full read."
+    },
+    {
+      "label": "Test files read back whole",
+      "value": 6,
+      "unit": "files",
+      "note": "Of the 358-file test written on Dec 11, read back at 8:46 PM."
+    },
+    {
+      "label": "Reported drive size",
+      "value": 4194304000000,
+      "unit": "bytes",
+      "note": "Reported by the drive enclosure, with a generic chip and no serial number."
+    },
+    {
+      "label": "Files saved from the drive",
+      "value": 10,
+      "unit": "files",
+      "note": "Files with real data saved and verified to A: by 9:48 PM."
+    },
+    {
+      "label": "Files moved to E:",
+      "value": 2702,
+      "unit": "files",
+      "note": "2,702 of 2,702 copied, verified and removed from C: by 3:17 PM; E: now holds the only copy."
+    },
+    {
+      "label": "Minutes with no finished tick",
+      "value": 2279,
+      "unit": "minutes",
+      "note": "Read on the status page at 2:56 PM; a full tick ran at 3:04 PM."
+    },
+    {
+      "label": "PC worker week left",
+      "value": 87,
+      "unit": "%",
+      "note": "Fresh reading; both lanes read ready by 3:14 PM."
+    },
+    {
+      "label": "Mac worker week left",
+      "value": 85,
+      "unit": "%",
+      "note": "Once the gate stopped requiring a 5-hour window the Mac no longer reports."
+    },
+    {
+      "label": "Planner failures in a row",
+      "value": 449,
+      "unit": "failures",
+      "note": "At 3:18 PM; 0 by 4:27 PM, with 18 briefs written that day. What fixed it is not confirmed."
+    },
+    {
+      "label": "Stop alarm delay",
+      "value": 34,
+      "unit": "minutes",
+      "note": "Text sent at 11:06:54 PM after the dispatcher was paused on purpose at 10:35 PM; the owner confirmed it arrived."
+    },
+    {
+      "label": "Ledger rows verified",
+      "value": 7,
+      "unit": "rows",
+      "note": "On a copy of the real ledger at 11:13 PM; all 7 real claim records still came back incomplete."
+    },
+    {
+      "label": "Crawler gate cases",
+      "value": 137,
+      "unit": "passed",
+      "note": "1 failed, by the job's own status line; its other runs were not started."
+    }
+  ],
+  "not_shipped": "The full read of the drive, its true size and the erase. Nothing yet clears a stale lock by itself; the stop alarm only reports a stopped dispatcher. No watch confirming the leak stays gone after the PATH change. The causes of the planner's recovery and of A:'s lost 169.621 GB are both unknown. The Linux workspace had been running since 3:54:40 PM against the stop order; what started it is not known, and at 8:26 PM the owner said to leave it running for the night. The crawler's gate is not proved, and no Constet claim record is complete. The Linux desktop has an install stick verified against the official checksum and a boot server limited to it, but it had asked the server for nothing, and every port tried was closed.",
+  "next": "Finish the drive's full read, save every real file, then erase it and measure its true size. Watch the leaking service's size for a day after the PATH change. Find what started the Linux workspace and where A:'s space went. Rerun the crawler gate after its one failing case is fixed.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Read back as zeros",
+      "value": "442 of 448 GB, sample check",
+      "note": "Across all 492 files on the drive; the 358-file test read back whole only in its first six files."
+    },
+    {
+      "label": "Files moved to E:",
+      "value": "2,702 of 2,702 copied, verified and removed from C:",
+      "note": "E: now holds the only copy."
+    },
+    {
+      "label": "Stop alarm",
+      "value": "34 minutes after the last finished run",
+      "note": "Its text was sent at 11:06:54 PM on the second try; the owner confirmed it arrived."
+    }
+  ]
+}
