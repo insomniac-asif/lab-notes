@@ -1,0 +1,110 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-10",
+  "prepared_on": "2026-12-10",
+  "first_published_on": "2026-12-10",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-10/",
+  "title": "Five pieces of work reached a gate",
+  "checkpoint": "America/New_York work date. Prepared December 10 from the coordinator transcript for Dec 10 (6:49 AM to 5:37 PM).",
+  "evidence_scope": "Prepared December 10 from the coordinator transcript for Dec 10 (6:49 AM to 5:37 PM); first published 2026-12-10.",
+  "observations": [
+    "Game input fixes. Three commits took the test count from 137 to 144. Measured in Studio before and after: slot taps that did nothing went from 10 of 40 to 0 of 40; idle page rebuilds on one screen went from 15 in 10 seconds to 1, then 0 in 62 seconds on re-check; a tap that had locked the interface for 12 seconds no longer locks across 10 taps, with the longest grey at 0.604 seconds; taps aimed at the background refresh went from 3 of 3 lost to 0 of 8. Limit: a tap in the first frames after a real rebuild still missed twice, the stage list still jumps 64 px, and nothing was tried on touch, phones, two players or real saves. It stays on a draft PR, not published.",
+    "Job queue. The dispatcher had not finished a tick in about 15.5 hours. A leftover zero-byte lock file was the suspect; it was renamed aside, not deleted, and the next tick finished at 7:23 AM. Limit: the cause is suspected, not proven, and five scheduled runs missed in the Dec 9 outage were not made up.",
+    "Tagging backlog. A gate had read a GPU temperature of 49.60 as 4960 and blocked every run since Dec 2. A one-line fix passes at the 78 C limit and still refuses at a forced 10 C. The analysis moved off the local model to a remote worker: 155 of 155 tags validated, 0 rejected, and 1,348 of 1,351 items are now analysed. Limit: 113 of the 155 came back with visual format \"unknown\", and one test failed both before and after the change.",
+    "The public site. Two releases and one entry. The first shipped 263 files and 107 entries, fixed the menu on 126 pages and removed credit lines from 87. The second cleaned 7 files the first missed; a new check fails on the first release for exactly those files and passes on the second. The Dec 9 entry then went live with 0 failing checks. Limit: 3 checks are still waived and 10 audit items are held.",
+    "The held one: the API worker. Rewritten to call the API directly under an $8 day cap: 150 of 150 tests, 8,490 of 8,490 undo combinations, 38 of 38 deliberate breaks caught. A review still returned REVISE with nine blocking findings, including test code that runs with full rights, a spend ceiling that rests on an unproven billing bound, a clock change that can open a second day's allowance, and every 4xx error being assumed free. The key store also has no read path, by design. Nothing was installed and no real API call was made.",
+    "A mistake of our own. A schedule check at 1:25 PM started an old paper trading engine. It ran about 8 minutes in paper mode, placed 0 orders, and was stopped."
+  ],
+  "measurements": [
+    {
+      "label": "Game tests",
+      "value": 144,
+      "unit": "tests",
+      "note": "Three commits took the test count from 137 to 144. It stays on a draft PR, not published."
+    },
+    {
+      "label": "Slot taps that did nothing",
+      "value": 0,
+      "unit": "of 40",
+      "note": "From 10 of 40; measured in Studio before and after."
+    },
+    {
+      "label": "Dispatcher stall",
+      "value": 15.5,
+      "unit": "hours",
+      "note": "About 15.5 hours without a finished tick; the next tick finished at 7:23 AM."
+    },
+    {
+      "label": "Tags validated",
+      "value": 155,
+      "unit": "of 155",
+      "note": "0 rejected; 113 of the 155 came back with visual format \"unknown\"."
+    },
+    {
+      "label": "Items analysed",
+      "value": 1348,
+      "unit": "of 1,351",
+      "note": "After the analysis moved off the local model to a remote worker."
+    },
+    {
+      "label": "Site files, first release",
+      "value": 263,
+      "unit": "files",
+      "note": "107 entries; the second release cleaned 7 files the first missed."
+    },
+    {
+      "label": "Failing checks, Dec 9 entry",
+      "value": 0,
+      "unit": "checks",
+      "note": "3 checks are still waived and 10 audit items are held."
+    },
+    {
+      "label": "API worker tests",
+      "value": 150,
+      "unit": "of 150",
+      "note": "8,490 of 8,490 undo combinations, 38 of 38 deliberate breaks caught."
+    },
+    {
+      "label": "API worker day cap",
+      "value": 8,
+      "unit": "dollars a day",
+      "note": "A review still returned REVISE with nine blocking findings. Nothing was installed and no real API call was made."
+    },
+    {
+      "label": "Paper engine run",
+      "value": 8,
+      "unit": "minutes",
+      "note": "About 8 minutes in paper mode, 0 orders placed, then stopped."
+    },
+    {
+      "label": "Market host last seen",
+      "value": 24,
+      "unit": "days ago",
+      "note": "The market desks are down because their host is off the network."
+    }
+  ],
+  "not_shipped": "The game input fixes stay on a draft PR, not published; nothing was tried on touch, phones, two players or real saves. The cause of the dispatcher stall is suspected, not proven, and five scheduled runs missed in the Dec 9 outage were not made up. 113 of the 155 tags came back with visual format \"unknown\", and one test failed both before and after the change. 3 checks on the public site are still waived and 10 audit items are held. For the API worker, a review still returned REVISE with nine blocking findings; nothing was installed and no real API call was made. The market desks are down because their host is off the network and was last seen 24 days ago.",
+  "next": "Answer the nine review findings, bring the market host back, and test the game fixes on touch and phones.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Slot taps that did nothing",
+      "value": "0 of 40, from 10 of 40",
+      "note": "A tap in the first frames after a real rebuild still missed twice."
+    },
+    {
+      "label": "Tags validated",
+      "value": "155 of 155, 0 rejected",
+      "note": "113 of the 155 came back with visual format \"unknown\"."
+    },
+    {
+      "label": "API worker tests",
+      "value": "150 of 150",
+      "note": "8,490 of 8,490 undo combinations and 38 of 38 deliberate breaks caught; a review still returned REVISE."
+    }
+  ]
+}
