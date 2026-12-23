@@ -1,0 +1,97 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-17",
+  "prepared_on": "2026-12-22",
+  "first_published_on": "2026-12-23",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-17/",
+  "title": "Rolled back, then live on a second try",
+  "checkpoint": "America/New_York work date. Prepared from the PC fleet session of Dec 17 (read at about 5:50 PM, and its evening read on Dec 22), the setup sessions for the Linux desktop and the laptop, and the shared mailbox; refreshed 2026-12-22 after the day ended.",
+  "evidence_scope": "Prepared from the PC fleet session of Dec 17, read at about 5:50 PM and again on Dec 22, the setup sessions for the Linux desktop and the laptop, and the shared mailbox; refreshed 2026-12-22 after the day ended; not yet published.",
+  "observations": [
+    "At 4:41 PM the owner approved putting the console fixes in pull request 102 live; the serve started at 4:54 PM. By the worker's report, the new build was live from 4:55:20 to 4:55:33 PM, when a registered health probe returned an HTTP error and the release tool restored the previous build, commit `09f6f97`. By the same report, the restored build's operations health page read 503, then 200 by 4:56:45 PM, and all three health checks passed at 4:58:27 PM. At 5:29 PM, after the owner called the result not satisfactory, the second try was set to judge only after three ready readings in a row, within 3 minutes. By its own log it served at 5:35:23 PM, and its report at 5:44 PM counts all three registered health checks at 200 and 705 passing tests. By its log, at 6:08 PM a follow-up put the Details view live, showing a job's evidence itself rather than only where the files sit. At 6:18 PM the fleet session's own check in the owner's signed-in browser read Verified on the top card, showed no sideways scroll in a 390-wide window, and the top Stale warning was gone. The limit: what made the first probe fail was never recorded, so the second try's success fits the worker's reading that the first was judged before it was ready without proving it; the test counts are the worker's own; the follow-up's own final checks were still running at 6:18 PM; and two lower lines on the Checks page still read \"Stale\".",
+    "In the evening the phone controls were tried on the live Jobs page. At 9:36 PM a queued test job showed a Pause button, but a running one was listed as UNKNOWN with no buttons at all: the console found no launch record matching it. The test job meant for Pause was set to wait only behind the running one, so once that was ended at 10:18 PM it ran and finished at about 10:47 PM before it could be tapped, the session's own setup mistake; a fresh row was added at 11:39 PM. The limit: no Stop, Pause or Resume tap from the phone was recorded by midnight, and Stop cannot be proved without a code fix.",
+    "Overnight the Linux desktop was set to run without a screen from its next boot; it was not rebooted. Its always-on remote link came back from a manual service restart at 12:51 AM with 0 restarts. Its login log showed 30,460 connections from the PC on the evening of Dec 16, peaking at 719 in one minute, so a connection cap was added; that is one of two counts for the evening that don't agree (the Dec 16 entry gives 40,363 for a different window). The fake \"4 TB\" stick now holds a 6.7 GB partition that passed a 6 GB write-and-read test. Another stick was copied to A: from 12:28 to 12:31 PM, 280 files and 7,366,706,434 bytes with every SHA-256 matching, and formatted on the desktop at 12:35 PM as a 59 GB drive. Two other sticks dropped off the same USB 2.0 controller while being written, at 11:38 and 11:42 AM, and were left unusable. The limits: the desktop's system runs from a 16 GB stick on that same controller, where the kernel logged a task blocked for more than 122 seconds at 12:45 AM; and the only copy of the 280-file stick's old contents is on A:, which the backup service does not yet cover.",
+    "At 7:45 AM two addresses for the public site failed: the www address had no DNS record and the plain http address returned \"Not found\". From 9:35 to 9:42 AM three changes in the domain settings, HTTPS always on, a www record and a 301 redirect, made both forward to the main https address. At 9:21 AM an owner overview went live on the site, behind the sign-in. The limit: both addresses were checked from the PC only, and the overview's privacy scans are the worker's own.",
+    "At 4:13 PM the backup service read 7 GB used of a 1 TB plan, with a list of 1,364 files frozen since Dec 11 and no run log to show that backups finish. Changing its backup list, with a test backup and restore, was blocked: the app's window was out of reach, and the website needs a sign-in and a robot check. A nightly 2:15 AM pull of the desktop's settings into A: was set up at about 4:18 PM, keeping 7 nights; its test run took 0.8 MB. The limit: no finished backup run was confirmed, and the nightly pull had only its test run by midnight."
+  ],
+  "measurements": [
+    {
+      "label": "First try live",
+      "value": 13,
+      "unit": "seconds",
+      "note": "From 4:55:20 to 4:55:33 PM, by the worker's report, when a registered health probe returned an HTTP error."
+    },
+    {
+      "label": "Second try live after",
+      "value": 40,
+      "unit": "minutes",
+      "note": "It waited up to 3 minutes for three ready readings in a row; by its own log it served at 5:35:23 PM."
+    },
+    {
+      "label": "Passing tests",
+      "value": 705,
+      "unit": "tests",
+      "note": "The worker's own count, with 4 platform skips."
+    },
+    {
+      "label": "Files copied to A:",
+      "value": 280,
+      "unit": "files",
+      "note": "7,366,706,434 bytes, every SHA-256 matching; copied from 12:28 to 12:31 PM."
+    },
+    {
+      "label": "Login connections from the PC",
+      "value": 30460,
+      "unit": "connections",
+      "note": "On the evening of Dec 16, peaking at 719 in one minute; one of two counts that don't agree (the Dec 16 entry gives 40,363 for a different window)."
+    },
+    {
+      "label": "Window width checked",
+      "value": 390,
+      "unit": "px wide",
+      "note": "No sideways scroll in a 390-wide window at the 6:18 PM signed-in check."
+    },
+    {
+      "label": "Scratch partition",
+      "value": 6.7,
+      "unit": "GB",
+      "note": "On the fake 4 TB stick; passed a 6 GB write-and-read test."
+    },
+    {
+      "label": "Backup service used",
+      "value": 7,
+      "unit": "GB",
+      "note": "Of a 1 TB plan, with a list of 1,364 files frozen since Dec 11 and no run log."
+    },
+    {
+      "label": "Task blocked",
+      "value": 122,
+      "unit": "seconds",
+      "note": "More than 122 seconds, logged by the kernel at 12:45 AM on the 16 GB system stick."
+    }
+  ],
+  "not_shipped": "A phone tap on Stop, Pause or Resume; running jobs show no Stop button at all. The two lower \"Stale\" lines on the Checks page were not reworded. The public Constet page and the usage readings; the PC's safety check blocked putting those two jobs back in the queue. The backup change, a test backup and a test restore. The two crawler jobs had no result yet, and two TV dashboard jobs came back partial with no result line. The Bottom TV's feed, stopped since Dec 13 at 4:05 AM, was not restarted: its start command refuses to run over a remote login, and the job sent to the Mac at 11:56 PM had no result by midnight.",
+  "next": "Run the Friday 9 AM test on the owner's phone, with the owner as the only tester, on the 6:08 PM build. Tap Pause and Resume on the fresh test row from the phone, and fix running jobs that show as UNKNOWN with no Stop button. Start the Bottom TV's feed from the Mac itself. Update the backup service's list, frozen since Dec 11, to take in newer items such as the A: copies, then run a test backup and a test restore. Move the desktop's system off the 16 GB stick, and find out why sticks drop off that USB controller.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "First try live",
+      "value": "13 seconds before the rollback",
+      "note": "Live from 4:55:20 to 4:55:33 PM, by the worker's report, when a registered health probe returned an HTTP error."
+    },
+    {
+      "label": "Second try live after",
+      "value": "40 minutes, on a second try",
+      "note": "It waited up to 3 minutes for three ready readings in a row; by its own log it served at 5:35:23 PM."
+    },
+    {
+      "label": "Files copied to A:",
+      "value": "280 files, every SHA-256 matching",
+      "note": "Copied from 12:28 to 12:31 PM; the only copy of the stick's old contents is on A:, which the backup service does not yet cover."
+    }
+  ]
+}

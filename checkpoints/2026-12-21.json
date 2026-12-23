@@ -1,0 +1,96 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-21",
+  "prepared_on": "2026-12-22",
+  "first_published_on": "2026-12-23",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-21/",
+  "title": "Readings stayed live, an open tab stalled",
+  "checkpoint": "America/New_York work date. Prepared from the shared mailbox and the console's requirements register, both written by workers, read at about 5:45 PM on Dec 22; no fleet session or chat ran that day, so every figure is a worker's record, not rechecked.",
+  "evidence_scope": "Prepared from the shared mailbox and the console's requirements register, both written by workers, read at about 5:45 PM on Dec 22; every figure here is a worker's record, not rechecked; not yet published.",
+  "observations": [
+    "At 2:01 PM a worker traced why opening the Mac's drives briefly showed \"feed disconnected\": the live stream closes on its own every 60 seconds, and the page then marked the whole feed unavailable and refused to reconnect. The first release of a fix, at 2:15 PM, failed on a wrong config file name and was rolled back by 2:16:29 PM. The corrected release went live at 2:27:20 PM, and a signed-in browser kept the Mac's detail open for 308.7 seconds across the stream's expected renewals, which were not counted, with readings advancing. At 4:12 PM a tab that had been open all along still showed readings 466 minutes old. A second fix, live at 4:27 PM, replaced a stuck stream once and took newer readings without a reload, in an isolated test browser. From 4:57 to 5:02 PM one tab, never reloaded, followed ten consecutive readings, and at 5:09 PM a label fix kept fresh computers marked Current instead of Updating. The limit: no open production tab was seen to recover from a real drop. The tab stuck before 4:27 PM still needed a reload, and at 8:34 PM another open tab showed interrupted delivery. A later test found an open tab never tries a second recovery, and the retry for that is staged, not live.",
+    "Readings from four computers, the PC, the Linux desktop and the two laptops, went stale when their permission expired at 12:41 AM; the owner renewed it for two hours at 7:02 AM, adding that it should always be live, and all four were current by 7:27 AM. A first try at a standing feed failed at 7:51 AM and the two-hour feed was restored by 7:59 AM; a second failed before starting at 8:53 AM. The two-hour feed stopped on schedule at 9:00:46 AM. A third try at 9:10 AM was accepted but its first collection timed out after 36 seconds; the read-only probes that followed answered in about a second each. At 9:37 AM standing readings began, and a new signed-in tab at 9:39 AM matched them. The Mac joined at 11:08 AM after one failed start, and a parser bug that summed its CPU past 100 percent was fixed live at 2:01 PM. The limit: the first timeout was not reproduced and its cause was not found, and the standing permission does not wake or reconnect the collectors by itself.",
+    "The console itself was released again and again through the day. At 4:31 AM the owner picked the Earth design, and by 7:14 AM asked for all devices and drives at once and no other styles. A browser check at about 10:45 AM failed because new and reloaded pages still showed old drive counts; a one-file fix passed at 10:50 AM. The limit: the owner judged the look not good enough at 1:02 PM, and no phone check was done.",
+    "At 7:38 PM a worker renewed the current build, Build 43, in place on the Bottom TV, with the owner's approval as the worker records it, and read back a new expiry of Dec 28 at 7:37 PM. At 7:36 PM the Mac joined the private network, and at 9:03 PM it answered over it with two readings. The limit: no one looked at the TV's screen or used its remote, and the console still showed the Mac's 7:52 PM reading at 11 PM."
+  ],
+  "measurements": [
+    {
+      "label": "Computers with current readings",
+      "value": 5,
+      "unit": "computers",
+      "note": "Readings stopped expiring; the Mac joined at 11:08 AM after one failed start."
+    },
+    {
+      "label": "Consecutive readings in one tab",
+      "value": 10,
+      "unit": "readings",
+      "note": "From 4:57 to 5:02 PM, never reloaded."
+    },
+    {
+      "label": "Readings in an open tab",
+      "value": 466,
+      "unit": "minutes old",
+      "note": "At 4:12 PM, in a tab that had been open all along."
+    },
+    {
+      "label": "Live stream closes on its own",
+      "value": 60,
+      "unit": "seconds",
+      "note": "Every 60 seconds; the page then marked the whole feed unavailable and refused to reconnect."
+    },
+    {
+      "label": "One tab open across renewals",
+      "value": 308.7,
+      "unit": "seconds",
+      "note": "After the corrected release at 2:27:20 PM, with readings advancing; the stream's expected renewals were not counted."
+    },
+    {
+      "label": "First standing collection",
+      "value": 36,
+      "unit": "seconds",
+      "note": "Timed out after the third try at 9:10 AM; the cause was not found."
+    },
+    {
+      "label": "Two-hour feed's last generation",
+      "value": 105,
+      "unit": "generation",
+      "note": "At 9:00:46 AM, when it stopped on schedule."
+    },
+    {
+      "label": "Corrected Mac CPU reading",
+      "value": 32.28,
+      "unit": "%",
+      "note": "Readings of 24.6% and 32.28% from the corrected Mac source, at 1:59:23 and 2:00:11 PM; the parser bug that summed its CPU past 100 percent was fixed live at 2:01 PM."
+    },
+    {
+      "label": "Requirements standing",
+      "value": 96,
+      "unit": "requirements",
+      "note": "With 9 proposed and 12 prepared requests at 10:19 PM; nothing dispatched."
+    }
+  ],
+  "not_shipped": "A recovery that works for a tab that was already open; the second retry is staged. The Mac's live feed over the private network; its recovery package was staged, not installed. The Jobs page cutover the owner approved at 11:44 PM; the old build still served at 11:48 PM. Job dispatch stayed held all day, and the answers route stayed held. Owner acceptance of the console's look, and any phone check.",
+  "next": "Ship the staged same-tab retry, then leave one tab open through a real dropped connection and confirm it recovers with no reload. Restart the Mac's live feed over the private network and confirm two advancing readings on the console. Carry out the approved Jobs page cutover, and check it signed in. Check the Bottom TV's screen and remote before Dec 28.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Computers with current readings",
+      "value": "5 computers, readings stopped expiring",
+      "note": "The Mac joined at 11:08 AM after one failed start; by the workers' records."
+    },
+    {
+      "label": "One tab, never reloaded",
+      "value": "10 consecutive readings, 4:57 to 5:02 PM",
+      "note": "The tab stuck before 4:27 PM still needed a reload."
+    },
+    {
+      "label": "Readings in an open tab",
+      "value": "466 minutes old at 4:12 PM",
+      "note": "A tab that had been open all along; at 8:34 PM another open tab showed interrupted delivery."
+    }
+  ]
+}

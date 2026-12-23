@@ -1,0 +1,108 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-16",
+  "prepared_on": "2026-12-22",
+  "first_published_on": "2026-12-23",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-16/",
+  "title": "Three cuts served in one day",
+  "checkpoint": "America/New_York work date. Prepared from the PC sessions of Dec 16 (the fleet session and the memory leak check) and the shared mailbox, read at 5:47 PM that day; refreshed 2026-12-22 after the day ended, from the fleet session's evening, a read-only look at the Linux desktop and the mailbox.",
+  "evidence_scope": "Prepared from the PC sessions of Dec 16 and the shared mailbox, read at 5:47 PM that day; refreshed 2026-12-22 after the day ended, from the fleet session’s evening, a read-only look at the Linux desktop and the mailbox; not yet published.",
+  "observations": [
+    "At 7:19 AM the leaking service held 10,373 MB, and 10,530 MB at 7:25 AM. A two-minute watch caught 53 python starts, 7 of them through the install manager's alias, and the parents seen were the coding assistant's own plugin hooks and `env.exe python3`; 91 lines in 32 hook files call bare python. At about 7:49 AM the three alias stubs were renamed to `.off`, nothing deleted. From 7:48 to 7:59 AM the service went from 10,760.8 to 10,777.0 MB, still growing slowly, with 0 install manager events against 58 in the ten minutes before. The limit: the memory already taken stays until a restart, none was seen that day, and the full process chain was not traced.",
+    "The morning serve first stopped at 6:37 AM with 8 of 9 gates passed, by the worker's report; the worker's follow-up found the awake gate rejecting a heartbeat that landed 26 milliseconds after its clock reading. The launcher, rerun by the checker, read 9 of 9, and at 7:57 AM the cut went onto the preview at commit `612f78e`, reaching main at 9:15 AM. The second cut's serve stopped at 4:22 PM on nine review findings, by the worker's report, and it served at 5:41 PM once the worker reported all nine closed. The checker's own rerun passed at 6:22 PM, its read of the live Checks reader found three verified jobs and a ledger of 297 entries, and main matched the cut by 7:21 PM. At 10:11 PM the owner approved the fix for five lines on the Checks page; it served at 11:01 PM and was accepted at 11:06 PM, with the ledger at 373 entries. The limit: the outages of the first two cuts, at most 0.515 seconds, and their 415- and 419-file comparisons are the worker's figures. The only signed-in look at a live page was the worker's, on the morning cut, and it found the ledger and freshness shown as unavailable; the five lines were not checked on the live page.",
+    "Before dawn the work on the drive found fake on Dec 15 was finished. A full read of its 492 files ended at 5:03 AM with 0 failures; 29 files with real data, 8.59 GB, were saved to A: and verified, and 459 were all zeros. The drive's true size, measured at 6:13 AM, is 7.25 GiB, on a drive sold as 4 TB; a new partition took 6 GiB written and read back with no errors. The limit: three of the all-zero files were real files with no other copy found.",
+    "At 10:53 PM a read-only look on the Linux desktop found the PC opening about 2,000 SSH connections a minute since 10:28 PM, all closed before sign-in, with the load at 18 on 8 threads. At 11:04 PM the source was found inside the PC's Linux subsystem: two tunnel services still using the desktop's key from before its reinstall, with restart counters at 8,568,129 and 8,467,750. Both were stopped at 11:05 PM; afterwards the PC held 0 such processes and 0 connections to the desktop. The limit: the first match also stopped a healthy console service, restarted within minutes, and the desktop's own rate after the fix was not read that night."
+  ],
+  "measurements": [
+    {
+      "label": "Cuts served",
+      "value": 3,
+      "unit": "cuts",
+      "note": "Served at 7:57 AM, 5:41 PM and 11:01 PM, each accepted by a separate check before its deadline."
+    },
+    {
+      "label": "Drive's true size",
+      "value": 7.25,
+      "unit": "GiB",
+      "note": "Measured at 6:13 AM, on a drive sold as 4 TB."
+    },
+    {
+      "label": "Files with real data saved",
+      "value": 29,
+      "unit": "files",
+      "note": "8.59 GB, saved to A: and verified after a full read of 492 files with 0 failures."
+    },
+    {
+      "label": "All-zero files",
+      "value": 459,
+      "unit": "files",
+      "note": "Three of them were real files with no other copy found."
+    },
+    {
+      "label": "Install manager events after the rename",
+      "value": 0,
+      "unit": "events",
+      "note": "In the ten minutes watched, against 58 in the ten minutes before."
+    },
+    {
+      "label": "Python starts in a two-minute watch",
+      "value": 53,
+      "unit": "starts",
+      "note": "7 of them through the install manager's alias."
+    },
+    {
+      "label": "Leaking service size",
+      "value": 10777.0,
+      "unit": "MB",
+      "note": "At 7:59 AM, up from 10,760.8 MB at 7:48 AM: still growing slowly."
+    },
+    {
+      "label": "Ledger entries",
+      "value": 373,
+      "unit": "entries",
+      "note": "At the 11:06 PM acceptance; 297 at the checker's 6:22 PM rerun."
+    },
+    {
+      "label": "Worst outage of the first two cuts",
+      "value": 0.515,
+      "unit": "seconds",
+      "note": "The worker's figure."
+    },
+    {
+      "label": "SSH connections a minute",
+      "value": 2000,
+      "unit": "connections",
+      "note": "About 2,000 a minute from the PC since 10:28 PM, all closed before sign-in; load 18 on 8 threads."
+    },
+    {
+      "label": "Tunnel service restarts",
+      "value": 8568129,
+      "unit": "restarts",
+      "note": "One of two tunnel services; the other read 8,467,750. Both were stopped at 11:05 PM."
+    }
+  ],
+  "not_shipped": "The restart that frees the memory already taken, and a lasting fix in place of the renamed stubs. The phone Pause, Resume and Stop proof ran only on a throwaway copy of the console. The visitor rehearsal waits on the owner: a Friday tester, a look on cellular and a quiet window. A replacement for the two stopped tunnel services was still open at day's end. Formatting two sticks for the desktop: one dropped off the PC with disk errors, and its copy on another drive is not complete.",
+  "next": "Restart the PC, and read the leaking service again after it. Check the five Checks page lines on the live page, signed in, at phone size. Tap Pause and Resume on the live Jobs page once, from the phone. Hash the stick's files against the other drive before anything is formatted.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Cuts served",
+      "value": "3 in one day, each accepted",
+      "note": "Served at 7:57 AM, 5:41 PM and 11:01 PM, each accepted by a separate check before its deadline."
+    },
+    {
+      "label": "Drive's true size",
+      "value": "7.25 GiB, on a drive sold as 4 TB",
+      "note": "Measured at 6:13 AM; 29 files with real data, 8.59 GB, were saved to A: and verified."
+    },
+    {
+      "label": "Install manager events",
+      "value": "0 in the ten minutes after the stubs were renamed",
+      "note": "Against 58 in the ten minutes before; the service went from 10,760.8 to 10,777.0 MB, still growing slowly."
+    }
+  ]
+}

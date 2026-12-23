@@ -1,0 +1,83 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-18",
+  "prepared_on": "2026-12-22",
+  "first_published_on": "2026-12-23",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-18/",
+  "title": "Finish day ended with no recorded test result",
+  "checkpoint": "America/New_York work date. Prepared from the PC fleet session of Dec 18, the project's main chat, one design thread and its two files, and the shared mailbox, read Dec 22 at about 5:40 PM.",
+  "evidence_scope": "Prepared from the PC fleet session of Dec 18, the project’s main chat, one design thread and its two files, and the shared mailbox, read Dec 22 at about 5:40 PM; not yet published.",
+  "observations": [
+    "At 8:42 AM the fleet session wrote the queue's own pause file so no new worker job could start during the test; nothing was running, so nothing was stopped. At 8:43 AM both health pages read 200, and the Checks page, opened in the owner's signed-in desktop browser, showed the top report as Verified, 4 fixed checks passed and 0 needing attention. The steps went to the owner at 8:44 AM: on the phone, over cellular, in a private tab, sign in, tap Run check once, open Details, take a screenshot. The hold was lifted at 10:00 AM with no result received. At 12:38 PM a reviewing worker held that a run by the owner alone is not a fair stand-in for the outside tester, and counts as stage one only if it includes the phone Pause and Resume proof. At 3:44 PM the owner's screenshot showed the console address, opened inside another app's browser, stopped at the sign-in page; the advice was to retry in the phone's own browser. At 5:25 PM the owner reported a step done without saying which. The limit: nothing in any record read shows a Run check result, a Details screenshot or a Pause and Resume receipt from the phone that day, and which console build was served was not read.",
+    "Late morning a job-readiness label was written and tried on three past jobs. It has 12 fields graded 0 to 3, and the weakest critical field decides, so a good average cannot hide a gap. By the grades file, all three jobs would have been held: a Checks page wording contract at 69% against a 90% bar, a tester sheet contract at 67% against 90%, and a home speaker first step at 69% against 80%. Of 11 problems that came up later in those jobs, the label caught 10: 3 of 4, 5 of 5 and 2 of 2. The one miss was a single rule that set two limits. The limit: the grades were made after the outcomes were known, by the same thread that wrote the label, with no second grader; the file says itself that the real test is the next new job, graded before work starts. Three fixes it proposed were not applied.",
+    "Around midnight a worker tried the one start command that brings back the Bottom TV's feed, which had stopped on Dec 13. By the worker's report, the request to the Mac's terminal app timed out, nothing was confirmed run, and all four done-checks failed. At 12:24 AM the fleet session read the feed's state itself: still waiting for an explicit start, with the newest stream fetch from Dec 13 at 4:05 AM. The limit: the cause, a permission prompt or a locked screen, is the session's guess, and the command refuses to run remotely by design, so the next step needs someone at the Mac."
+  ],
+  "measurements": [
+    {
+      "label": "Phone test result recorded",
+      "value": 0,
+      "unit": "results",
+      "note": "No Run check result, Details screenshot or Pause and Resume receipt from the phone in any record read; none had reached the PC by 2:26 PM."
+    },
+    {
+      "label": "Health pages",
+      "value": 200,
+      "unit": "status",
+      "note": "Both read 200 at 8:43 AM, with the job queue held."
+    },
+    {
+      "label": "Fixed checks passed",
+      "value": 4,
+      "unit": "checks",
+      "note": "With 0 needing attention, on the Checks page at 8:43 AM."
+    },
+    {
+      "label": "Label fields",
+      "value": 12,
+      "unit": "fields",
+      "note": "Graded 0 to 3; the weakest critical field decides."
+    },
+    {
+      "label": "Later problems caught",
+      "value": 10,
+      "unit": "of 11",
+      "note": "3 of 4, 5 of 5 and 2 of 2; graded after the outcomes were known, with no second grader."
+    },
+    {
+      "label": "Trial grade, Checks page wording contract",
+      "value": 69,
+      "unit": "%",
+      "note": "Against a 90% bar; the tester sheet contract graded 67% against 90%, and the home speaker first step 69% against 80%. All three would have been held."
+    },
+    {
+      "label": "Done-checks failed",
+      "value": 4,
+      "unit": "checks",
+      "note": "All four, by the worker's report, on the feed start around midnight."
+    }
+  ],
+  "not_shipped": "A recorded Constet finish test: no Run check result, no Details screenshot and no phone Pause and Resume receipt. The outside-tester stage, still open by the reviewing worker's reading. The Bottom TV's feed, still stopped since Dec 13. The label's three proposed fixes, and any use of it on a new job. The main chat hit its usage limit at 5:26 PM and stayed out until Dec 22; the PC session had no events after 10:02 AM.",
+  "next": "Finish the phone test in the phone's own browser: sign in, Run check, Details, then Pause and Resume on row 9181, and save each result. Confirm whether the morning \"yes\" a reviewing worker recorded was the owner's own. Start the Bottom feed from the Mac's terminal app in person, then check the TV fetches the stream. Grade the next new job with the label before any work starts.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Phone test result recorded",
+      "value": "0: no Run check result, Details screenshot or phone receipt",
+      "note": "The hold was lifted at 10:00 AM with no result received; no phone test result had reached the PC by 2:26 PM."
+    },
+    {
+      "label": "Later problems caught",
+      "value": "10 of 11, by the label",
+      "note": "3 of 4, 5 of 5 and 2 of 2; graded after the outcomes were known, with no second grader."
+    },
+    {
+      "label": "Done-checks failed",
+      "value": "4 of four, on the feed start",
+      "note": "By the worker's report, the start request timed out, nothing was confirmed run, and all four done-checks failed."
+    }
+  ]
+}
