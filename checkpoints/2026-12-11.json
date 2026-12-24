@@ -6,7 +6,7 @@
   "record_url": "https://absentbornlabs.org/lab/2026-12-11/",
   "title": "One service set the ceiling",
   "checkpoint": "America/New_York work date. Prepared from the PC sessions of the day; prepared 2026-12-15 as a catch-up entry.",
-  "evidence_scope": "Prepared from the PC sessions of the day; prepared 2026-12-15 as a catch-up entry; not yet published.",
+  "evidence_scope": "Prepared from the PC sessions of the day; prepared 2026-12-15 as a catch-up entry; published 2026-12-16.",
   "observations": [
     "At 12:19 AM the PC had 84.3 of 85.3 GB of commit memory in use, so the crawler's test run, which needs about 7.8 GB free, was not started. The Linux host did not answer a ping or any of 7 ports. The delayed market feed, down since about Nov 25, was restarted and answered with all three symbols about 37 seconds old. The limit: the crawler tests are still unrun, and the market boards stayed stopped.",
     "The drive work went better while memory held. Clearing caches freed 38.4 GB on C: (34.3 to 72.7 GB free), against an estimate of 94 GB. By 8:28 AM a 15.4 GB folder of 5,454 files had moved to a flash drive with every file matched by hash, and C: free space stood at 86.4 GB, up from 18.6 GB. The new 4 TB external drive wrote at 13 to 14 MiB/s, because it sits behind a USB 2.0 hub, and its write test stopped at 351 GiB with no errors. The limit: nothing on that drive was read back. A cloud backup set of 1,364 entries, about 24 GB, was built, but by 8:01 AM the backup app had crashed once with a stack overflow while scanning it, and nothing uploaded: a permission check blocked the click on Backup Now.",

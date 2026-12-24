@@ -6,7 +6,7 @@
   "record_url": "https://absentbornlabs.org/lab/2026-12-12/",
   "title": "A restart, then a silent planner",
   "checkpoint": "America/New_York work date. Prepared from the workers' recovery notes and later readbacks; prepared 2026-12-15 as a catch-up entry.",
-  "evidence_scope": "Prepared from the workers' recovery notes and later readbacks; prepared 2026-12-15 as a catch-up entry; not yet published.",
+  "evidence_scope": "Prepared from the workers' recovery notes and later readbacks; prepared 2026-12-15 as a catch-up entry; published 2026-12-16.",
   "observations": [
     "The owner restarted the PC at 9:39 AM. By 9:45 AM commit memory use was at 29%, and the service that had held about 34.6 GB the night before held about 59 MiB. C: had 96.9 GiB free. The limit: these readings come from a worker's recovery note, and nothing changed the cause, so the service could grow again on the next run of bare `python`.",
     "The same note showed that the 4 TB external drive could not be trusted. Windows marked it \"Scan Needed\" after a file system event at 9:44 AM, and two of its folders read as corrupted. Of the first batch of model files copied to it, 99 of 100 were accepted and one, about 18.56 GB, failed its hash check; a later batch had 25 of 71 files intact. The limit: the drive's real capacity and health were not tested that day, and no copy on it counts as a backup. A rescue disk image did copy cleanly to a flash drive: 1,381,629,952 bytes, read back and matched.",
