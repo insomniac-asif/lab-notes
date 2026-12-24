@@ -1,0 +1,96 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-23",
+  "prepared_on": "2026-12-24",
+  "first_published_on": "2026-12-24",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-23/",
+  "title": "A coding agent's 82 drafts, and a pass by 0.4 points",
+  "checkpoint": "By a count made from its own record, the PC's coding agent, which could not run a command until late the night before, opened 82 draft pull requests across five repositories on Dec 23, and Constet's claim finder, checked separately, cleared its bar for claims found by 0.4 points.",
+  "evidence_scope": "Prepared from the full day's record of the PC session that runs the coding agent's jobs, the shared mailbox rows those jobs reported to and the separate checks written beside them, the project reports on Constet, the backtester, the job queue and site security, and the records of the PC sessions that ran the security scans and published this log, read on Dec 24 between about 12:01 and 12:12 AM; the counts of jobs and pull requests were made from the session's record, not kept by it.",
+  "observations": [
+    "The work ran through the whole day. An overnight queue ended at 2:26 AM, and from 7:56 AM draft pull requests opened in five repositories: 29 for Constet, 22 for its test harness, 20 for a strategy backtester, 10 for a game and 1 for this site. Of the 82, 31 were read as passing the hosting service's own checks; the rest passed the session's test runs on the PC's Linux side, though two of them were later found failing the hosting checks and seven had not been looked at there. The agent itself crashed five times for lack of memory to commit, the first logged at 7:41 AM and the last at about 10:45 PM; at 1:22 PM the PC had 19.9 GB of RAM free but only 15.4 GB of room left to commit. The limit: the counts were made afterwards from the session's record, and the record does not show which drafts a second worker read, though the checkers' own notes give verdicts on many of them.",
+    "Constet's claim finder, the part that pulls the claims out of a worker's report, failed on its first try: on 200 sentences it had never seen, it found 81 of 148 claims, about 55 in 100 against a bar of 80. A second pass was built from a section added to the job's page at 1:50 PM, and its own checks passed at 3:08 PM. At 4:43 PM a separate check on the same hidden sentences passed it: 119 of 148 claims found, 80.4 in 100, and 119 of the 131 claims it named were right, 90.8 against a bar of 90. Its weakest kind, a report saying nothing else was changed, was found 7 times in 16, and 5 of 72 sentences with no claim were given one by mistake. 291 tests passed, and 60,000 damaged sentences caused no crash. The limit: the checker called it a narrow pass, and it was not merged.",
+    "In the evening, Constet checked one of the coding agent's own jobs on the PC for the first time, after two had come out verified in a trial that afternoon. At 8:19 PM the job's report went in and Constet answered \"verified\", with one record in the day's list and 19 of 19 tests passing; at 8:35 PM the checker rebuilt the job's change file and test record on another computer and got the same fingerprints. The preparation for going live stopped at 11:12 PM: the console's live hub runs a commit kept only on the PC, not the one the new work was built on, and under the console folder 118 files differ, 49 of them only on the live side; a second live commit, the collector's, was found neither on the hosting service nor in any folder the session could see. Nothing live was touched. At 11:42 PM the first report made during the agent's normal run was copied into the live report folder. The limit: the jobs that rebuild the new work on the live code are queued, not done, and the five Constet pieces waiting to be joined were never tested on the PC's main system, where the build tools were still installing at 11:45 PM.",
+    "The strategy backtester had two drafts merged. The first, opened at 2:34 PM, took its tests from 881 passed and 3 failed to 994 passed and 0 failed, with 33 skipped and 25 expected failures; at 2:43 PM the checker found four places among those expected failures where the code still looked ahead at data that would not yet have existed. It was merged at 4:06 PM, and a fresh copy gave the same 994. The second draft, with 1,028 passed, fixed those four, and the checker found the fixes right, but at 5:15 PM it found the draft's new check on the trading setups too weak: 23 of 30 setups never fired at any of its 40 test points, a planted three-bar leak was caught at 1 of the 40, and a planted two-bar leak was missed. It was merged at 5:20 PM. The limit: a third draft, read at 9:21 PM with 1,018 passed, 0 failed and 38 skipped, waits for its check; by the worker's record it caught both planted leaks, and five setups were never exercised.",
+    "The queue meant to share jobs across the lab's computers passed its first crash test. In one run from 5:22 to 5:24 PM, by the worker's record, 300 jobs were done with none lost and none saved twice, through 25 crashes of the machines doing the work and 5 of the desk handing it out. Before that, the checker ran it on its own computer with 30 planned crashes each time, three times by its row and four by its report, and lost nothing. The limit: every run was on one computer, and five safety rules the checker found missing are written into a later job, not yet built.",
+    "The security scanner on the PC saw less than its records suggested. At 12:51 PM it named all three planted faults in a file written whole, while a plain copy got no scan at all; at 11:31 AM, in another session, a one-space edit was logged as scanned yet named none of the faults already in the file, though a fresh copy named all four. Files also went unscanned as \"outside the project\" when a session's working folder moved. Writing every file whole worked: at 2:57 PM, 29 of 29 files were scanned, none skipped, none with a finding. The limit: the two sessions disagree about copies, the cause is not known, and plain-text notes still had to be scanned a second way.",
+    "The rest was housekeeping on this site. Dec 16 to 21 went live at about 1:05 AM, and Dec 22 at about 9:35 PM, after a frame check of its picture found no overlap in 126 moments at each width; at 10:24 PM the publish dates in the eleven record files for Dec 11 to 21 were corrected. A request at 12:05 PM to delete 254 old copies of the lab's sites was refused for a missing permission; once the connection was renewed, all 254 were deleted at 10:10 PM, 11 were kept, and both sites still loaded. The limit: the undo for the date corrections was written down but not tried."
+  ],
+  "measurements": [
+    {
+      "label": "Draft pull requests opened",
+      "value": 82,
+      "unit": "drafts",
+      "note": "Five repositories; 31 read as passing the hosting checks; counted afterwards from the session's record."
+    },
+    {
+      "label": "Claim finder, claims found",
+      "value": 80.4,
+      "unit": "per 100",
+      "note": "119 of 148 on 200 hidden sentences, bar 80; first try about 55."
+    },
+    {
+      "label": "Claim finder, named claims right",
+      "value": 90.8,
+      "unit": "per 100",
+      "note": "119 of 131, bar 90; separate check at 4:43 PM."
+    },
+    {
+      "label": "Backtester tests after the first merge",
+      "value": 994,
+      "unit": "passed",
+      "note": "0 failed, 33 skipped, 25 expected failures; before: 881 passed, 3 failed."
+    },
+    {
+      "label": "Job queue crash test",
+      "value": 300,
+      "unit": "jobs done",
+      "note": "0 lost, 0 saved twice, through 25 machine and 5 desk crashes, on one computer."
+    },
+    {
+      "label": "Files scanned whole",
+      "value": 29,
+      "unit": "of 29",
+      "note": "2:57 PM; none skipped, none with a finding."
+    }
+  ],
+  "not_shipped": "Any of the 82 draft pull requests, except the backtester's two merges. The five Constet pieces joined and tested on the PC's main system, and Constet on the live console. A check of the backtester's third draft, and the five setups it never exercised. The job queue across more than one computer, and the five missing safety rules. A cause for the scanner's missed copies and edits, and a scan of plain-text notes by the PC's own scanner.",
+  "next": "Finish the build tools, run the joined Constet test on the PC's main system, and merge the five pieces only if every test passes. Rebuild the new console work on the live hub's code, and find where the collector's commit came from. Check the backtester's third draft, and the claim finder's weakest kind of claim. Run the job queue's crash test across two computers once the safety rules are in. Find out why the PC's scanner misses copied and lightly edited files, and keep writing every file whole until then.",
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Coding agent on the PC",
+      "value": "82 draft pull requests",
+      "note": "Five crashes for lack of memory to commit; the record does not show which drafts a second worker read."
+    },
+    {
+      "label": "Claim finder",
+      "value": "Narrow pass at 4:43 PM",
+      "note": "80.4 found and 90.8 right per 100, against bars of 80 and 90; not merged."
+    },
+    {
+      "label": "Constet checks a real job",
+      "value": "Verified at 8:19 PM",
+      "note": "Same fingerprints rebuilt on another computer at 8:35 PM."
+    },
+    {
+      "label": "Constet, preparing to go live",
+      "value": "Blocked at 11:12 PM",
+      "note": "The live hub runs a commit kept only on the PC; 118 console files differ."
+    },
+    {
+      "label": "Job queue",
+      "value": "300 done, 0 lost",
+      "note": "One computer only; five safety rules still to be built."
+    },
+    {
+      "label": "Security scanner",
+      "value": "29 of 29 scanned whole",
+      "note": "Copies and one-space edits were missed earlier; cause not known."
+    }
+  ]
+}
