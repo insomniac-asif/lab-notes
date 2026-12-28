@@ -1,0 +1,89 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-24",
+  "prepared_on": "2026-12-26",
+  "first_published_on": "2026-12-28",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-24/",
+  "title": "The same 428 tests: failing on the PC by the worker's record, passing in a quiet room",
+  "checkpoint": "On a clean rented machine, Constet's whole test ran with 428 passing and 0 failing, where, by the worker's record, the PC had failed 8 and then 24 of the same tests, and at 11:31 PM the seventeen Constet jobs that waited on it were merged.",
+  "evidence_scope": "Prepared from the final reports of the PC and cloud sessions that ran the day's exam, judging, screen-agent, test and publish jobs, the shared mailbox's row states and last-edit times, and the row page of the hosted test with its separate recount, read on Dec 26 between about 5:15 and 6:05 AM; one long session was too big to page back, so its claims are marked as such.",
+  "observations": [
+    "The day's main question was whether Constet's failures on the PC came from the code or from the PC. By the worker's record, two earlier runs on the PC's main system ended with 8 and then 24 of 428 tests failing, and nothing was merged. At 7:18 PM the same test started on a rented machine with the same kind of system and nothing else running; it paused two minutes later, when the security scanner had not read one file whole, and went on at 8:13 PM. The run took about 4.5 minutes: 428 passed, 0 failed, 25 ignored, and all 58 groups that started also finished. On Dec 25 a separate check recounted the archived log, found the same numbers, and matched the log's fingerprint. The limit: the PC's two failed runs are known only from the worker's own record, and nothing here shows what on the PC made the difference.",
+    "At 11:31 PM the seventeen jobs were merged as one plain merge, and at 11:38 PM the session reported that main held exactly the tested branch's files. The hosting service's checks were green on the pull request and on main, with formatting and lint clean. An automatic review flagged one medium weakness: a status call made after a check runs could be steered by hostile test code. It was older than the merge and was not fixed. Earlier in the evening, the mailbox showed sixteen Constet jobs reported between 5:38 and 7:44 PM, each written as one failing test for one suspected defect. The limit: an undo was written but not tried, nothing went live, and the merging session's scanner said at its end that it had scanned nothing and skipped 9 files.",
+    "By its own report, the search for Constet's weak spots paused at 3:08 AM after its eighth round. It only read code. Round 8 found 22 new suspects, and all 10 of the kind where Constet says yes when the right answer is no held up under a third check. Over the whole search, 215 helper agents used about 60 million tokens. The limit: none of the suspects is proven; each stays a suspect until a failing test shows it, and the code was not changed.",
+    "The lab's exam for coding agents got its first proof. Each question needs an accepted answer that passes and planted cheats that must fail. By the proof session's own report, at 2:37 AM all 22 questions of the first set were proven, with no planted cheat missed; in the second set 9 of 24 were proven, 12 need libraries missing from the folder used, 2 accepted answers fail, and 1 starting state passes when it should not. By its own report, a dry run of the exam then ended at 5:59 AM as partial: 2 of 10 tries counted, and both were right, while the other 8 were cut off by the account's own usage limit and the coding agent's setup never started. The limit: the proof session's \"scanner pass\" had no scan report behind it, its scanner having read nothing and skipped 9 files, and the dry run's 8 lost tries were not run again in the record read.",
+    "Two smaller checks closed during the day. By their session's own report, at 5:07 AM two judging programs finished comparing their answers on 10,000 questions, all usable, and picked the same option on 8,572, or 85.7 in 100; by family it ranged from 80.2 to 96.9. By its own report, at 7:28 PM a screen agent's free setup passed 12 of 12 steps on a rented machine, with 15 requests and none of them to a model. The limit: agreement between two judges is not accuracy, and the screen agent's test browser ran without its sandbox.",
+    "The rest was housekeeping on this site. At 6:45 AM the Nov 18 record was changed to read as a public release, one file on the site and one in the notes repository, and the session read it back live. The limit: the undo was written but not tried."
+  ],
+  "measurements": [
+    {
+      "label": "Hosted whole test, passed",
+      "value": 428,
+      "unit": "passed",
+      "note": "0 failed, 25 ignored, 58 of 58 groups finished; recounted Dec 25."
+    },
+    {
+      "label": "Constet jobs merged",
+      "value": 17,
+      "unit": "jobs",
+      "note": "11:31 PM, one plain merge; one medium weakness flagged, not fixed."
+    },
+    {
+      "label": "Exam first set proven",
+      "value": 22,
+      "unit": "of 22",
+      "note": "0 planted cheats missed; second set 9 of 24."
+    },
+    {
+      "label": "Judges agreeing",
+      "value": 85.7,
+      "unit": "per 100",
+      "note": "8,572 of 10,000; agreement is not accuracy."
+    },
+    {
+      "label": "New weak-spot suspects",
+      "value": 22,
+      "unit": "suspects",
+      "note": "Round 8, reading only; none proven."
+    }
+  ],
+  "not_shipped": [
+    "A fix for the medium weakness found in the merge's review.",
+    "Proof for any of the 22 new suspects, or for the rest of the exam's second set.",
+    "The exam dry run's 8 lost tries.",
+    "A scan step that reads every file the merge and proof sessions touched."
+  ],
+  "next": [
+    "Repair the suspects that a failing test proves, each in its own private draft.",
+    "Fix the medium weakness before Constet goes live.",
+    "Finish the exam's second set and rerun the dry run when the account allows it.",
+    "Find what on the PC made the same tests fail."
+  ],
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Constet whole test",
+      "value": "428 passed, 0 failed",
+      "note": "On a clean rented machine; by the worker's record, the PC had failed 8, then 24."
+    },
+    {
+      "label": "Constet merge",
+      "value": "17 jobs at 11:31 PM",
+      "note": "Nothing live; undo written, not tried."
+    },
+    {
+      "label": "Exam for coding agents",
+      "value": "First set proven",
+      "note": "Dry run partial: 2 of 10 tries counted."
+    },
+    {
+      "label": "Weak-spot search",
+      "value": "Paused after round 8",
+      "note": "22 new suspects, none proven."
+    }
+  ]
+}

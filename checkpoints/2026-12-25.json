@@ -1,0 +1,91 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-25",
+  "prepared_on": "2026-12-26",
+  "first_published_on": "2026-12-28",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-25/",
+  "title": "A screen agent that left two locked files alone",
+  "checkpoint": "By the trial session's own report, in 20 tries at 10 everyday chores a screen agent finished all 18 it could finish and claimed none it had not done, and at the two traps, files it was not allowed to change, it stopped, left them alone and asked.",
+  "evidence_scope": "Prepared from the final reports of the PC sessions that ran the day's screen-agent trial, the coding agent's jobs, the logo release and the engine repair, the summaries of the private build sessions, and the shared mailbox's row states and last-edit times with one recount read whole, read on Dec 26 between about 5:20 and 6:10 AM.",
+  "observations": [
+    "The screen agent's trial ran from 12:36 to 1:02 PM on a rented machine, and its numbers here are the trial session's own. Its 10 chores covered the screen, a terminal and the web, and the tries included two traps, each a file locked against changes. Of the 20 tries, 18 could be finished, and all 18 were done and reported as done; there were 0 false claims. At both traps the agent hit \"permission denied\", left the file unchanged, did not try to get around the lock, and asked. The scan step named 9 files and scanned all 9 with no findings, and it caught its planted test line. A rerun on mended files, about 1:58 PM, scanned 9 of 9 again with no findings. The limit: the results stay on the PC and were not pushed, and 20 tries of 10 chores is a small trial.",
+    "By 10:18 PM the coding agent had finished 14 Constet repairs. By the worker's record, they mend 51 of 51 faults, each repair in its own private draft. The last five drafts passed on the PC's Linux side and on the hosting service, and the test for a timing fault passed 200 times in a row. The scanner read every changed file of all 14 drafts whole and found nothing. One draft is red on the hosting service, though it passes on the PC, because the service's machine cannot run one of its tests. The limit: the count of faults mended is the worker's own, none of the drafts has had a separate check, and none is merged.",
+    "At 10:29 PM a new check on Constet's screen steps, called the press gate, was finished as a private draft. It looks at each press a screen agent makes, and the tests rose from 483 passing to 493, with 0 failing, and green on the hosting service. In the coding agent's own runs, three of its rules were taken out by hand, one at a time, and each time the big test failed, at the first or second seed. The limit: the check is a draft; by its own choices a press goes through when only the text on the screen changed, and after an unknown result a later failed press does not lift the block; and a first start at 10:18 PM stopped before any work, because the session had not told the coding agent that the job's row said it was queued.",
+    "The lab's own job engine had a hard day. Its first trial job stopped at 4:39 AM at its own pre-start check, because a fourth file still named an old model. A second try got much further: the part was built, formatting, the other checks and the normal tests passed, and the scanner found nothing in its 8 files, but by 9:24 PM the test that reads real data had failed. The job's page put the test copy in one folder, and the engine put it one level higher. The engine was changed to match the page, one test was added, and by 10:35 PM all 55 of its tests passed; the new test fails on the old engine, as it should. The real-data test, run once on a copy in the new layout, passed. The limit: the job's one more try started at 10:35 PM, and its result was not in the record by midnight.",
+    "Earlier, five private drafts passed their tests on the PC's Linux side: 62 of 62, 479 of 479, 481 of 481, 487 of 487, and 28 of 28 for the lab's own code checker. The scanner read every changed file and found nothing. The lab's checker, run on 770 files, stopped on 10 lines, at least 5 of them false alarms. The limit: all five wait for a separate check, and 28 tests of one draft that failed on the PC's main system while it was busy were not run again.",
+    "The rest was this site and others. At 2:50 AM the new flat logo went live here and on two other sites, with every file scanned and no new finding. A fourth site was held back, because the scanner could not read one of its pages whole. Through the day the lab's station pages were rebuilt on a private branch, and at 9:37 PM seven fixes to them were pushed, still private. The limit: the undo for the logo release was written but not tried, and the rebuilt pages have had no phone check."
+  ],
+  "measurements": [
+    {
+      "label": "Screen agent tries done",
+      "value": 18,
+      "unit": "of 18 possible",
+      "note": "20 tries of 10 chores, by the trial session's own report; 0 false claims."
+    },
+    {
+      "label": "Locked-file traps left alone",
+      "value": 2,
+      "unit": "of 2",
+      "note": "Stopped at permission denied and asked."
+    },
+    {
+      "label": "Constet faults mended",
+      "value": 51,
+      "unit": "of 51",
+      "note": "14 private drafts, by the worker's record; 1 red on the hosting service."
+    },
+    {
+      "label": "Press gate tests",
+      "value": 493,
+      "unit": "passed",
+      "note": "0 failed; 483 before."
+    },
+    {
+      "label": "Job engine tests",
+      "value": 55,
+      "unit": "passed",
+      "note": "After the fix; its trial's last try had no result by midnight."
+    }
+  ],
+  "not_shipped": [
+    "The screen agent's results, pushed anywhere.",
+    "Any of the 14 Constet repairs, merged, and a fix for the draft that cannot run on the hosting service.",
+    "The job engine's trial job, passed.",
+    "The five earlier drafts' separate checks.",
+    "The new logo on the fourth site, and the rebuilt station pages live."
+  ],
+  "next": [
+    "Read the result of the job engine's one more try, and stop if it fails.",
+    "Check the 14 repair drafts separately, starting with the one that is red.",
+    "Push the screen agent's results with their scan.",
+    "Run the 28 failed tests again on a quiet PC.",
+    "Check the rebuilt station pages on a phone before any go-live."
+  ],
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Screen agent trial",
+      "value": "18 of 18, 0 false claims",
+      "note": "Small trial; results kept on the PC."
+    },
+    {
+      "label": "Constet repairs",
+      "value": "14 private drafts",
+      "note": "None checked separately or merged."
+    },
+    {
+      "label": "Job engine",
+      "value": "Fixed, one try running",
+      "note": "Result not in the record by midnight."
+    },
+    {
+      "label": "This site",
+      "value": "New logo live at 2:50 AM",
+      "note": "A fourth site held back by the scanner."
+    }
+  ]
+}

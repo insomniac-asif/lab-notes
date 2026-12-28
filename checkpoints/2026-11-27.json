@@ -1,0 +1,58 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-27",
+  "prepared_on": "2026-12-27",
+  "first_published_on": "2026-12-28",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-27/",
+  "title": "A missed day, written late: a night and day of repairs",
+  "checkpoint": "This record is late: Nov 27 had no lab log, and the PC's own session record, searched on Dec 27, shows a day of repairs: the fleet's status reporters restarted, its usage readings fixed, the automatic job launcher installed but left off, and the private backups working again.",
+  "evidence_scope": "Written late, on Dec 27, because this day was missed when the logs were kept. Prepared only from a search of the PC's own history, done on Dec 27 by a PC session that read the day's main session record and change notes and retested nothing; the times and results below are that day's sessions' own reports, as that PC session gives them; no coding agent session, lab note or commit in the folders read was found for this day, and the lab's other computer and the PC's two other systems were not searched.",
+  "observations": [
+    "Just after midnight, between 12:00 and 12:06 AM, the fleet's two status reporters, which had stopped, were repaired and restarted, and the hourly usage check was switched back on. Between 4:42 and 4:57 AM the usage readings for two of the fleet's model services were fixed, and a small test job with another coding tool ran through. At 5:02 AM the automatic job launcher was installed and left switched off. The limit: these are that night's own session reports, as a PC session gave them on Dec 27, not tested again.",
+    "At 10:36 AM the private backups worked again, for the first time since Nov 24, and a restore from them was tested. The limit: the restore test is the session's own report; this record has not restored anything.",
+    "From 11:00 AM to 8:56 PM a search ran for anything else that the coding agent's access to its project folders had broken, with long pauses at usage limits. Its fix came the next day. The limit: the PC session's report gives the search and its pauses, not a list of what it found that day."
+  ],
+  "measurements": [
+    {
+      "label": "Backups",
+      "value": "working",
+      "unit": "",
+      "note": "10:36 AM, first time since Nov 24, restore tested, by the session's report."
+    }
+  ],
+  "not_shipped": [
+    "A fix for what the folder access had broken; it came on Nov 28.",
+    "The automatic job launcher, switched on."
+  ],
+  "next": [
+    "Keep a log for every day, so that no day has to be written from a search weeks later."
+  ],
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "This record",
+      "value": "Written late, Dec 27",
+      "note": "From the PC's own session record, searched Dec 27."
+    },
+    {
+      "label": "Status reporters",
+      "value": "Restarted",
+      "note": "12:00 to 12:06 AM, by the session's report."
+    },
+    {
+      "label": "Job launcher",
+      "value": "Installed, left off",
+      "note": "5:02 AM, by the session's report."
+    },
+    {
+      "label": "Private backups",
+      "value": "Working, restore tested",
+      "note": "10:36 AM, first time since Nov 24, by the session's report."
+    }
+  ],
+  "late_record": true
+}

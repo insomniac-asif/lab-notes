@@ -1,0 +1,61 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-11-28",
+  "prepared_on": "2026-12-27",
+  "first_published_on": "2026-12-28",
+  "record_url": "https://absentbornlabs.org/lab/2026-11-28/",
+  "title": "A missed day, written late: the private console built, and the first fleet job blocked",
+  "checkpoint": "This record is late: Nov 28 had no lab log, and the PC's own session record, searched on Dec 27, shows a full day around the lab's private owner console, which, by that record, was built, passed its nine tests and was put up behind the owner's sign-in at 12:14 PM, a release the console's own version list does not show; in the evening the first automatic fleet job was tried and blocked.",
+  "evidence_scope": "Written late, on Dec 27, because this day was missed when the logs were kept. Prepared from the version list of the lab's private owner console, read on Dec 27 at about midnight, which shows when a new version was uploaded and the message stored with it, not what was tested, and from a search of the PC's own history, done on Dec 27 by a PC session that read the day's main session record, change notes and reports and retested nothing; no lab note, mailbox row or commit in the folders read was found for this day, and the lab's other computer and the PC's two other systems were not searched.",
+  "observations": [
+    "At about 1:25 AM version control could open three of the coding agent's project folders again, the fix for the folder access searched for the day before. The limit: this is the session's own report, read on Dec 27; it names three folders and does not say whether others were still closed.",
+    "Between 2:13 and 9:06 AM the private owner console was built and, by the session's report, passed all nine of its tests. By the same report, at 12:14 PM it was put up behind the owner's sign-in, and between 2:57 and 5:46 PM it got an animated map, a phone layout and its product's name. The limit: the console's version list does not show the 12:14 PM release; it has no new version between Nov 26 at 4:43 AM and 6:50 PM on Nov 28, and it already lists ten versions uploaded on Nov 26, numbered 52 to 61, so the console existed before this build. The two sources do not agree, and this record has not settled which is right.",
+    "Between 4:45 and 5:39 PM the coding agent wrote audits and an inventory of the lab's projects, 452 project records on the PC and 234 on the lab's other computer, and between 8:22 and 8:45 PM a list of new project ideas and a security review of one of the lab's apps. The limit: these are the coding agent's own documents, and this record has not checked their counts or findings.",
+    "In the evening, two console versions came first. At 6:50:09 PM a console version was uploaded with a message that names the PC and reads \"dormant\", and at 6:50:45 PM one with a message that names the PC and reads \"armed\", in configuration only, 36 seconds later. Between 8:12 and 8:25 PM the first automatic fleet job was tried: the PC's operating system blocked the final launch, no job ran, and the fleet was switched off again. At 8:15 PM and again at 8:21 PM a console version was uploaded with the same message, an exact release of the one-checklist rule; an earlier version, on Nov 26 at 4:43 AM, carried a message naming a one-checklist rule as dormant. The limit: the PC session reads the two 6:50 PM versions, by their times, as uploads that never took traffic, and the 8:15 and 8:21 PM ones as part of the evening's try; the version list shows uploads, not traffic, so this record cannot confirm that reading."
+  ],
+  "measurements": [
+    {
+      "label": "Console tests passed",
+      "value": 9,
+      "unit": "of 9",
+      "note": "2:13 to 9:06 AM, by the session's report."
+    },
+    {
+      "label": "Console versions uploaded",
+      "value": 4,
+      "unit": "versions",
+      "note": "6:50 to 8:21 PM, by the console's version list; none at 12:14 PM."
+    }
+  ],
+  "not_shipped": [
+    "An automatic fleet job that ran: the launch was blocked and the fleet switched off again.",
+    "A record that matches the console's 12:14 PM release to its version list."
+  ],
+  "next": [
+    "Find out why the console's 12:14 PM release is missing from its version list.",
+    "Keep a log for every day, so that no day has to be written from a search weeks later."
+  ],
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "This record",
+      "value": "Written late, Dec 27",
+      "note": "From the PC's own session record and the console's version list."
+    },
+    {
+      "label": "Private console",
+      "value": "Up behind the sign-in, by the session's report",
+      "note": "12:14 PM by the session's report; not in the console's version list."
+    },
+    {
+      "label": "First fleet job",
+      "value": "Blocked",
+      "note": "8:12 to 8:25 PM; no job ran, fleet switched off again."
+    }
+  ],
+  "late_record": true
+}

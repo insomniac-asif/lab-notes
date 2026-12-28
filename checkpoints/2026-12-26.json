@@ -1,0 +1,92 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-26",
+  "prepared_on": "2026-12-27",
+  "first_published_on": "2026-12-28",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-26/",
+  "title": "The job engine unstuck: ten of eleven parts built",
+  "checkpoint": "By the coding agent's session reports, the lab's job engine had been stuck all night on its own secret filter; once the filter was mended, the engine passed its trial at 11:05 AM, and by 7:40 PM ten of its eleven parts were built as private drafts, with one waiting for work it needs.",
+  "evidence_scope": "Prepared from the PC sessions' own reports of the day, as they were written down in this project's working notes the same day, and the shared mailbox's row for the signal-code proof, read whole, read on Dec 27 between about 5:45 and 6:30 PM.",
+  "observations": [
+    "The engine's trial had started at 10:35 PM the night before and had been stuck since 10:46 PM. It was stopped at 8:19 AM. By the coding agent's session report, the cause was the engine's own filter that takes secrets out of the log: it hung on an open quote followed by 130 or more backslashes. The filter was mended with a 60-second limit and passed 58 of 58 tests; the job's rule was that it stay as strict as before. A second gap, a private key block inside one line of the log that was not hidden, was closed by 8:43 AM: 59 of 59 tests, with 600,000 texts compared. The limit: the cause and the counts are the session's own, and the old files were kept on the PC only.",
+    "By the same report, the one new try started at 10:49 AM and passed at 11:05 AM: 485 tests, 0 failed, the real-data test 3 of 3, and the scanner read all 10 changed files with no findings. Its status line still said PARTIAL, because the push was held back on purpose. By 12:03 PM the trial's draft was up as a private draft, and the hosting service's checks were green. The limit: a pass of the trial proves the engine on one job, not on every kind of job.",
+    "The other ten parts were lined up next. By 12:48 PM four had passed as private drafts. Three stopped, and the PC's Linux side timed out before the coding agent started on two of them. One was blocked, because it needs finished jobs of a kind the queue does not hold yet, and two waited to start. By the session's reading of the system's log, and no test, the likely cause of the time-outs was memory split into small pieces, so that a call sometimes waited 30 seconds. The engine was changed to ask again after an error and to show the coding agent the lines around a failing test, and it passed 66 of 66 tests. By 2:48 PM three more parts had passed. One had passed its checks, but the engine stopped before saving it; that saving step was mended at 5:53 PM, with 71 of 71 tests, and the part passed by 6:20 PM, its 12 files scanned with no findings. The last part needed two libraries that were trusted only for tests. A review found nothing reported against either, the owner then trusted both for the whole build, and the part passed at 7:40 PM, its 15 files scanned with no findings. The limit: the passes are the session's own reports; all ten built parts, the trial's included, are private drafts that none of the lab's other workers has checked yet, and none is merged.",
+    "The lab's own code checker's fourth pass was checked at 1:42 PM and held: 32 of 32 tests. In a wider test with 69 planted faults, a free scanner caught 14 that the lab's checker missed. A fifth pass, finished at 6:32 PM, now marks 13 of those 14, with 36 of 36 tests, and the fourteenth was left out on purpose. It also added five new marks on the lab's code, all false alarms, two of which stop a build. A sixth pass to mend those two ended partly done by 10:13 PM: its tests pass, but the two stops are still stops. The limit: the checker is not ready to take the free scanner's place, and the two false stops still need a repair.",
+    "Late in the evening the coding agent wrote one small test for each of 66 places in the lab's market-signal code that an earlier reading of the code had marked as possibly using a value known only later. By the session's report and the mailbox row, by 10:13 PM, in eight parts, 52 were confirmed real, 8 were disproved, 1 was already covered by a test, and 5 could not be shown with a small test. Each test for a confirmed place is marked to fail until the place is mended, so the suite stays green until then. The limit: these are tests only, nothing in the signal code changed, and the whole suite's run with all eight parts together was still running at 11:35 PM.",
+    "The rest was this site and the lab's console. By the build sessions' own reports, between 8:15 and 9:31 AM the lab's rebuilt station pages were packed into a private release folder: 125 days and 595 files, with the three new day pictures and the moving water and sky passing their checks. One check failed, rooms that show each drawing twice, and was explained as no reason to wait. From 4:09 PM the station pictures were drawn again at sizes for large screens, and by 6:20 PM all 60 master pictures were drawn. At 12:53 PM a new look for Constet's console was pushed once as a private draft for review: the same 31 tests fail on the live code and on the draft, and a reading of the draft found five things to mend. The limit: nothing went live, the job with the larger pictures was still checking them at 11:35 PM and had not made its last save, and the console's five mends are not made."
+  ],
+  "measurements": [
+    {
+      "label": "Engine trial tests",
+      "value": 485,
+      "unit": "passed",
+      "note": "0 failed; real data 3 of 3; after the secret filter was mended."
+    },
+    {
+      "label": "Engine parts built",
+      "value": 10,
+      "unit": "of 11",
+      "note": "Private drafts; one blocked, waiting for work it needs."
+    },
+    {
+      "label": "Secret filter texts compared",
+      "value": 600000,
+      "unit": "texts",
+      "note": "59 of 59 tests."
+    },
+    {
+      "label": "Signal-code places confirmed real",
+      "value": 52,
+      "unit": "of 66",
+      "note": "8 disproved, 1 covered, 5 cannot be shown; tests only."
+    },
+    {
+      "label": "Planted faults the lab's checker now marks",
+      "value": 13,
+      "unit": "of 14",
+      "note": "The fourteenth left out on purpose; two false stops remain."
+    }
+  ],
+  "not_shipped": [
+    "Any of the engine's ten passed parts, merged.",
+    "The eleventh part, which waits for finished jobs the queue does not hold yet.",
+    "A repair for the checker's two false stops.",
+    "Any mend to the 52 places in the signal code that were confirmed real.",
+    "The station pages live, and the larger pictures' job finished.",
+    "The console's five mends."
+  ],
+  "next": [
+    "Read the whole suite's run with all eight signal-code test parts together, and stop if it fails.",
+    "Check the ten passed engine parts separately before any merge.",
+    "Repair the checker's two false stops.",
+    "Pick which of the 52 confirmed places in the signal code to mend first.",
+    "Finish the larger station pictures' checks and look at them on a phone."
+  ],
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Job engine",
+      "value": "Trial passed at 11:05 AM",
+      "note": "Its draft private, hosting checks green."
+    },
+    {
+      "label": "Engine parts",
+      "value": "10 of 11 private drafts",
+      "note": "None checked separately or merged."
+    },
+    {
+      "label": "Signal-code tests",
+      "value": "52 of 66 confirmed real",
+      "note": "Nothing mended; whole suite still running at 11:35 PM."
+    },
+    {
+      "label": "This site",
+      "value": "Release folder ready, not live",
+      "note": "Larger pictures' job still checking at 11:35 PM."
+    }
+  ]
+}

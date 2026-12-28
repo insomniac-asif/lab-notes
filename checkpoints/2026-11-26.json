@@ -7,13 +7,23 @@
   "record_url": "https://absentbornlabs.org/lab/2026-11-26/",
   "title": "The local inference pause",
   "checkpoint": "America/New_York work date. Host status from the owner's report; not a machine receipt.",
-  "evidence_scope": "Prepared from Asif’s report for the November 26 Eastern workday; formatting revision from the published record. Host status comes from that report.",
+  "evidence_scope": "Prepared from Asif’s report for the November 26 Eastern workday; formatting revision from the published record. Host status comes from that report. Added Dec 27: ten versions of the private owner console from its version list, which shows upload times and messages, not tests.",
   "observations": [
     "Local inference is paused until its host is back.",
-    "Asif reported that ABL1 was down and that he had paused local inference. The Nodes page now names ABL1 as the lab's designated host for local inference and links to this entry for the dated account. Recovery had not been verified at the time of the report."
+    "Asif reported that ABL1 was down and that he had paused local inference. The Nodes page now names ABL1 as the lab's designated host for local inference and links to this entry for the dated account. Recovery had not been verified at the time of the report.",
+    "Added Dec 27: The same night, the lab's private owner console got ten new versions, the first at 12:02 AM and the last at 4:43 AM. The first, by its message, let one fixed case accept an empty upload from a browser. At 1:42 and 1:45 AM two versions set up, by their messages, a separate worker that may only register and a separate proof through the existing worker entrance, both with no authority over jobs. The limit: this part was added on Dec 27 from the console's version list alone; the messages are labels stored with each upload, and nothing here shows what was tested or what changed for anyone using the console.",
+    "Added Dec 27: From 2:15 to 3:23 AM, six versions followed, about one every 14 minutes. By their messages they added read-only views of the owner's workflow and navigation, of a project directory and its reference workflows, and of the fleet's activity, with motion tied to evidence and a separate local lane; exact protection for retired jobs, with owner cancellation, while the exact claim stayed off; a link to a retired job that explains a missing owner action; and a sign-out that returns to the same protected fleet page. The limit: several messages say that authority and bindings were kept as they were; the list does not show that they were.",
+    "Added Dec 27: At 4:43 AM the last version added, by its message, a dormant one-checklist rule and an owner review flag, with no claim settings. Release messages for a rule of the same name came later, on Nov 28 and Nov 29. The limit: \"dormant\" is the message's word, and this record has not checked that the rule did nothing that night."
   ],
-  "measurements": [],
-  "not_shipped": "ABL1 recovery was not verified.",
+  "measurements": [
+    {
+      "label": "Console versions uploaded (added Dec 27)",
+      "value": 10,
+      "unit": "versions",
+      "note": "12:02 to 4:43 AM, by the console's version list."
+    }
+  ],
+  "not_shipped": "ABL1 recovery was not verified. Added Dec 27: any record of what was tested before the ten console versions went up.",
   "next": "When ABL1 is available, record a completed local inference run on the host before marking inference as resumed.",
   "limitations": [
     "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
@@ -35,7 +45,17 @@
       "label": "Nodes page",
       "value": "Updated",
       "note": "Names ABL1 as the designated host for local inference and links to this entry."
+    },
+    {
+      "label": "Private console",
+      "value": "10 versions uploaded",
+      "note": "12:02 to 4:43 AM; added Dec 27 from its version list."
     }
   ],
-  "provenance": "Prepared from Asif's report for the November 26 Eastern workday; formatting revision prepared 2026-12-04 from the published record; no facts added except where marked."
+  "provenance": "Prepared from Asif's report for the November 26 Eastern workday; formatting revision prepared 2026-12-04 from the published record; no facts added except where marked. Added late, on Dec 27: the part marked \"Added Dec 27\", prepared only from the version list of the lab's private owner console, read on Dec 27 at about midnight; that list shows when a new version was uploaded and the message stored with it, not what was tested.",
+  "late_addition": {
+    "added_on": "2026-12-27",
+    "source": "the private owner console's version list",
+    "marked_in_entry": "Added Dec 27"
+  }
 }
