@@ -1,0 +1,95 @@
+{
+  "schema": "ABL_SANITIZED_LAB_CHECKPOINT_V1",
+  "work_date": "2026-12-28",
+  "prepared_on": "2026-12-29",
+  "first_published_on": "2026-12-30",
+  "record_url": "https://absentbornlabs.org/lab/2026-12-28/",
+  "title": "Six new days go live, and a move practised on copies",
+  "checkpoint": "By the PC sessions' own reports, six new lab days and an addition to Nov 26 went live on the owner's word, three older days were corrected in public, three one-page product sites went up, and the lab's private console practised its move to a new version twice, on copies, in about one second each way; the console itself didn't change, and at midnight the new lab pictures weren't finished: one room's phone light below its mark, and seven of nine points for the glass figures open.",
+  "evidence_scope": "Prepared from the PC sessions' own reports of the day, as they were written down in this project's working notes the same day, and the shared mailbox's rows for the console and the drawings, read on Dec 28 between about 4:36 and 5:00 PM and again on Dec 29 at about 3:15 PM for the evening.",
+  "observations": [
+    "The night went to checks. By the reviews reported at about 12:27 AM, four code drafts all need more work, and one of them can print a secret it has just found when a second rule hits the same line. The limit: this is the reviews' reading, and the notes record no mend that day.",
+    "The morning went to the record itself. A second reader had raised five points about live lab days, and by 7:24 AM four of them held. By 7:52 AM the corrected wording for Dec 16, Dec 22 and Dec 23 was live, with 15 changed files scanned and nothing found, and at 9:35 AM four sentences in Dec 16's picture and its text followed. The settled numbers: of 8,589,940,760 bytes saved from the old drive, 7,414,201,889 are not zero, and the four files the log couldn't account for are empty placeholders. The limit: the undo lines for both changes are written down but were not tried.",
+    "Early in the afternoon three one-page sites went up. By 2:07 PM, by the launch session's report, the pages for Constet, Worthship and Typense were live. Right after the launch, two of Constet's files each answered once with an error; a second round then read the files 1,160 times without one. The limit: the undo lines weren't tried, and one site's plain address doesn't yet move to its secure one.",
+    "The console got closer to its new look, all in private. At 2:03 PM, by the backup session's report, the console's database had a fresh copy on a second drive, and a test restore matched it. At 2:34 PM, by the console session's report, the whole new look stood as a private draft, with 865 tests passed, 8 skipped and 28 files scanned. Then the move was practised on copies: by 3:36 PM, by the rehearsal session's report, the new version had gone in twice, in 0.9 and 1.0 seconds, and come back out in 1.1 and 0.9, while the live folder's 8,405 files stayed as they were. In the evening a second worker's written review of the move, written before the rehearsal, was read against the plan, and one more rehearsal, on a copy of the real database, was promised before any real move. The limit: the live console still shows its old look, that rehearsal isn't written into the plan or run yet, and no real order, no real phone and no full-size data were part of the first one.",
+    "One drive was found failing and the drives were cleared. A read of the system log showed 26,943 bad-block errors on the main drive since Dec 9, none of them after Dec 23. By 3:11 PM, by the drive session's report, 259 GB of downloaded models were deleted on the owner's word, because the lab doesn't run models on its own machine for now, and 27 test files, 174.78 GB, had moved to another drive with every copy matched before its original went. By about 4 PM the lab's own four models, 34 files and 21.46 GB, had a second copy, and all of them match. The limit: the failing drive is still in use, and the list of duplicate files wasn't finished that day.",
+    "The new lab pages were built again. By 4:25 PM a release folder held 128 days and 1,002 files, with the morning's corrections in it, by the build session's report. By 4:34 PM the first drawing round was back: the picture for Dec 27 passed its check, and the room called The Floor failed, with some parts at a fifth of the light they should have and others a third too bright. The limit: the folder's speed check is still open, and nothing from this release folder is live.",
+    "Six new days and an addition went live in the evening. At 5:23 PM, on the owner's word, by the publishing session's report, the lab published an addition to Nov 26, the late records for Nov 27, 28 and 29, and Dec 24, 25 and 26, with an undo line written down; the wall went from 122 to 128 days, and the latest lab record on 135 pages moved from Dec 23 to Dec 26. The scanner raised 139 finds, all one rule on each page's own address line and 133 of them already live, and they were accepted as they were. The limit: the undo wasn't tried, and Dec 27 and this day weren't part of it.",
+    "The pictures got their last rounds of the day. By 5:34 PM, by the drawing session's report, The Floor's second laptop drawing passed its light check in all five fifths, between 0.977 and 1.100, and the phone's failed, with one fifth at 0.187 with the white rings counted. A third phone round, back by 5:58 PM, failed too, with 0.221 its lowest fifth, so after three rounds the phone keeps the picture approved before; with it came a second scan of round 2's three files, after one scanner rule had run out of time the first time, and nothing was found. The glass figures came next: by 8:01 PM their first round was back, 22 views and 15 single figures drawn, 8 of 8 changed files scanned with nothing found, and a fresh reader who hadn't seen the work recognized 20 of 27 forms, none by name, where 23 were asked for; by that reader's look, 2 of the 9 points passed. A second round arrived at 8:35 PM and was drawn by 10:13 PM, when the drawing session stopped before it handed the round back. The limit: nobody had looked at the second round by midnight, the drawing session's own look rated more points right than the fresh reader did, seven of the nine points are still open, and The Floor's phone picture still fails its light check.",
+    "Late at night the console's usable page began, on the Mac. Between 10:36 and 11:35 PM, by the Mac coding agent's own reports, three rounds were handed over: the clear glass over the Earth with its first three cards, then the grid that lets cards be held, dragged, stretched and pulled off, tested with 200 random moves and their undos, then all 22 built-in cards, with made-up data marked as such. In the Mac's software drawing the page ran at about 8 to 17 frames a second, below its mark. The limit: none of the three rounds had been scanned or pictured on the PC by midnight, and real hardware and a real phone were not measured."
+  ],
+  "measurements": [
+    {
+      "label": "Lab days published",
+      "value": 7,
+      "unit": "records",
+      "note": "Six new days and an addition to Nov 26; wall 122 to 128; undo not tried."
+    },
+    {
+      "label": "Move rehearsal",
+      "value": 2,
+      "unit": "runs on copies",
+      "note": "0.9 and 1.0 s in, 1.1 and 0.9 s back; 8,405 live files unchanged."
+    },
+    {
+      "label": "Site reads",
+      "value": 1160,
+      "unit": "without an error",
+      "note": "Three one-page sites; two errors right after launch."
+    },
+    {
+      "label": "Drive space cleared",
+      "value": 259,
+      "unit": "GB",
+      "note": "Downloaded models, on the owner's word."
+    },
+    {
+      "label": "Glass figures, first round",
+      "value": 2,
+      "unit": "of 9 points passed",
+      "note": "A fresh reader recognized 20 of 27 forms; second round not checked."
+    }
+  ],
+  "not_shipped": [
+    "The console's new look, on the live console, and its rehearsal on a copy of the real database.",
+    "The console's usable page, scanned and pictured on the PC.",
+    "The new lab pages, The Floor's phone light, and the glass figures' second round, checked.",
+    "Dec 27 and this day, live.",
+    "The four reviewed code drafts, mended.",
+    "A new drive in place of the failing one."
+  ],
+  "next": [
+    "Look at the glass figures' second round against the nine points.",
+    "Run the release folder's speed check with nothing else drawing.",
+    "Finish the list of duplicate files before anything more is deleted.",
+    "Decide on the console's move, after its rehearsal on a copy of the real database.",
+    "Publish Dec 27 and this day on the owner's word."
+  ],
+  "limitations": [
+    "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
+    "Dated reports remain distinct from direct installation, deployment and readback receipts.",
+    "The source review is selective, not an exhaustive daily activity inventory."
+  ],
+  "checkpoint_states": [
+    {
+      "label": "Lab days",
+      "value": "128 live",
+      "note": "Dec 27 and Dec 28 not yet."
+    },
+    {
+      "label": "Console",
+      "value": "Old look live",
+      "note": "New look a private draft; move rehearsed on copies."
+    },
+    {
+      "label": "The Floor",
+      "value": "Phone light short",
+      "note": "Laptop passed; three rounds used."
+    },
+    {
+      "label": "Glass figures",
+      "value": "Round 2 drawn",
+      "note": "Not checked; 7 of 9 points open."
+    }
+  ]
+}
