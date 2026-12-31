@@ -54,7 +54,7 @@
     "The console's new look, on the live console, and its rehearsal on a copy of the real database.",
     "The console's usable page, scanned and pictured on the PC.",
     "The new lab pages, The Floor's phone light, and the glass figures' second round, checked.",
-    "Dec 27 and this day, live.",
+    "Dec 27 and this day, live; both followed on Dec 30.",
     "The four reviewed code drafts, mended.",
     "A new drive in place of the failing one."
   ],
@@ -63,7 +63,7 @@
     "Run the release folder's speed check with nothing else drawing.",
     "Finish the list of duplicate files before anything more is deleted.",
     "Decide on the console's move, after its rehearsal on a copy of the real database.",
-    "Publish Dec 27 and this day on the owner's word."
+    "Publish Dec 27 and this day on the owner's word (done Dec 30)."
   ],
   "limitations": [
     "This is a sanitized documentary summary, not raw private evidence or a current health feed.",
@@ -74,7 +74,7 @@
     {
       "label": "Lab days",
       "value": "128 live",
-      "note": "Dec 27 and Dec 28 not yet."
+      "note": "Dec 27 and Dec 28 followed on Dec 30."
     },
     {
       "label": "Console",
